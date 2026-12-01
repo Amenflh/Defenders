@@ -234,7 +234,7 @@ export function buildOpenApiDocument() {
           summary: "Envoyer une demande d'inscription",
           description:
             "Enregistre la demande (rattachée au compte si un client est connecté), puis envoie un e-mail à l'équipe et un accusé de réception au candidat. " +
-            "Pièce jointe facultative en base64 (PDF, JPG, PNG — 5 Mo). Limité à 10 envois / 15 min / IP.",
+            "Pièce jointe facultative en base64 (PDF, JPG, PNG — 3 Mo). Limité à 10 envois / 15 min / IP.",
           requestBody: {
             required: true,
             content: json(ref("RegistrationInput"), {

@@ -4,6 +4,7 @@ import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
 import { notifyTeamOfMessage } from "../chat/chat.emails.js";
 import { fetchContactName } from "./messenger.graph.js";
+import { runInBackground } from "../../lib/background.js";
 
 /**
  * Réception des messages de la page Facebook (webhook Messenger) dans la messagerie de l'équipe.
@@ -113,9 +114,9 @@ async function handleEvent(event: MessagingEvent): Promise<void> {
       return { notifyTeam: !echo && pendingBefore === 0, name: conversation.contactName };
     });
     if (result?.notifyTeam) {
-      void notifyTeamOfMessage({ name: result.name || "Contact Messenger" }, body, "messenger").catch((err) =>
+      runInBackground(notifyTeamOfMessage({ name: result.name || "Contact Messenger" }, body, "messenger").catch((err) =>
         console.error("[messenger] e-mail équipe non envoyé", err),
-      );
+      ));
     }
   } catch (err) {
     if (!isUniqueViolation(err)) throw err; // doublon arrivé en même temps : déjà enregistré

@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { config } from "../../config.js";
+import { type BlobUpload, deleteBlob, inspectBlob, isOwnBlobUrl } from "../../lib/blob.js";
 import { ForbiddenError, NotFoundError, ValidationError } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { detectFormat, readHead } from "../media/media.files.js";
@@ -32,10 +33,11 @@ export function listForAdmin() {
 }
 
 /** Crée un support : fichier déposé (vérifié par sa signature) ou lien externe. */
-export async function create(input: ResourceInput, file?: Express.Multer.File) {
+export async function create(input: ResourceInput, file?: Express.Multer.File, blob?: BlobUpload) {
   if (input.formationId !== null && !(await prisma.formation.count({ where: { id: input.formationId } }))) {
     throw new ValidationError({ formationId: ["Formation inconnue"] });
   }
+  if (blob) return createFromBlob(input, blob);
   if (!file) {
     if (!input.url) throw new ValidationError({ file: ["Ajoutez un fichier ou un lien"] });
     return prisma.resource.create({ data: { title: input.title, description: input.description, formationId: input.formationId, kind: "link", url: input.url }, select });
@@ -57,6 +59,31 @@ export async function create(input: ResourceInput, file?: Express.Multer.File) {
   });
 }
 
+/**
+ * Support déjà déposé sur Vercel Blob : signature et taille vérifiées, sinon supprimé.
+ * Son adresse (aléatoire, jamais envoyée aux stagiaires) est gardée dans storedName ; fileFor() le relaie.
+ */
+async function createFromBlob(input: ResourceInput, blob: BlobUpload) {
+  const { head, size } = await inspectBlob(blob.blobUrl);
+  const format = detectResource(head);
+  if (!format || size > config.uploads.maxVideoMb * 1024 * 1024) {
+    await deleteBlob(blob.blobUrl);
+    throw new ValidationError({ file: [format ? `Fichier trop volumineux : ${config.uploads.maxVideoMb} Mo maximum` : "Format non accepté : PDF, JPG, PNG, WebP, MP4 ou WebM"] });
+  }
+  try {
+    return await prisma.resource.create({
+      data: {
+        title: input.title, description: input.description, formationId: input.formationId, kind: "file",
+        storedName: blob.blobUrl, originalName: (blob.originalName || `support.${format.ext}`).slice(0, 200), mime: format.mime, size,
+      },
+      select,
+    });
+  } catch (err) {
+    await deleteBlob(blob.blobUrl);
+    throw err;
+  }
+}
+
 export async function update(id: number, data: Partial<{ title: string; description: string; formationId: number | null; active: boolean; position: number }>) {
   if (!(await prisma.resource.count({ where: { id } }))) throw new NotFoundError("Ressource introuvable");
   return prisma.resource.update({ where: { id }, data, select });
@@ -66,7 +93,8 @@ export async function remove(id: number) {
   const resource = await prisma.resource.findUnique({ where: { id }, select: { storedName: true } });
   if (!resource) throw new NotFoundError("Ressource introuvable");
   await prisma.resource.delete({ where: { id } });
-  if (resource.storedName && /^[\w-]+\.\w+$/.test(resource.storedName)) await rm(join(resourcesDir, resource.storedName), { force: true });
+  if (resource.storedName && isOwnBlobUrl(resource.storedName)) await deleteBlob(resource.storedName);
+  else if (resource.storedName && /^[\w-]+\.\w+$/.test(resource.storedName)) await rm(join(resourcesDir, resource.storedName), { force: true });
 }
 
 // ---------------------------------------------------------------- Côté stagiaire
@@ -104,11 +132,15 @@ export async function listForClient(userId: number) {
 }
 
 /** Fichier d'un support, après contrôle d'accès (403 si non inscrit à la formation). */
-export async function fileFor(userId: number, id: number) {
+export type ResourceFile = { name: string; mime: string } & ({ path: string } | { blobUrl: string });
+
+export async function fileFor(userId: number, id: number): Promise<ResourceFile> {
   const resource = await prisma.resource.findFirst({ where: { id, active: true, kind: "file" }, select: { formationId: true, storedName: true, originalName: true, mime: true } });
   if (!resource?.storedName) throw new NotFoundError("Ressource introuvable");
   if (!canAccess(await enrolledFormationIds(userId), resource.formationId)) {
     throw new ForbiddenError("Ce support est réservé aux stagiaires inscrits à cette formation.");
   }
+  const meta = { name: resource.originalName ?? "support", mime: resource.mime ?? "application/octet-stream" };
+  if (isOwnBlobUrl(resource.storedName)) return { blobUrl: resource.storedName, ...meta };
   return { path: join(resourcesDir, resource.storedName), name: resource.originalName ?? resource.storedName, mime: resource.mime ?? "application/octet-stream" };
 }

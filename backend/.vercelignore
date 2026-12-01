@@ -1,0 +1,13 @@
+# Jamais envoyé à Vercel : secrets, dépendances, fichiers locaux (Vercel réinstalle et recompile).
+.env
+.env.*
+!.env.example
+node_modules
+dist
+public
+uploads
+private-uploads
+src/assets/uploads
+tmp
+test
+coverage

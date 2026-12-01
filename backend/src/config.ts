@@ -23,6 +23,9 @@ function jwtSecret(): string {
   return secret;
 }
 
+/** Exécution sur Vercel (fonction serverless) : disque en lecture seule hors de /tmp. */
+const onVercel = Boolean(process.env.VERCEL);
+
 export const config = {
   port: toInt(process.env.PORT, 4000),
   host: process.env.HOST ?? "0.0.0.0",
@@ -48,13 +51,19 @@ export const config = {
   },
   /** Documentation Swagger sur /api/docs : toujours en développement, en production si API_DOCS=true. */
   apiDocs: process.env.NODE_ENV !== "production" || process.env.API_DOCS === "true",
-  /** Fichiers téléversés (images et vidéos), servis sous /uploads. */
+  /**
+   * Fichiers téléversés (images et vidéos), servis sous /uploads.
+   * Sur Vercel, seul /tmp est inscriptible : les fichiers y vont sur Vercel Blob (voir lib/blob.ts),
+   * ces dossiers ne servent plus qu'aux fichiers temporaires.
+   */
   uploads: {
-    dir: resolve(process.env.UPLOAD_DIR ?? "uploads"),
+    dir: resolve(process.env.UPLOAD_DIR ?? (onVercel ? "/tmp/uploads" : "uploads")),
+    /** Fichiers du tableau de bord (CMS), servis sous /uploads. */
+    cmsDir: resolve(process.env.CMS_UPLOAD_DIR ?? (onVercel ? "/tmp/cms-uploads" : "src/assets/uploads")),
     maxImageMb: toInt(process.env.MAX_IMAGE_MB, 5),
     maxVideoMb: toInt(process.env.MAX_VIDEO_MB, 100),
     /** Ressources réservées aux inscrits : HORS du dossier public, servies seulement après contrôle d'accès. */
-    privateDir: resolve(process.env.PRIVATE_UPLOAD_DIR ?? "private-uploads"),
+    privateDir: resolve(process.env.PRIVATE_UPLOAD_DIR ?? (onVercel ? "/tmp/private-uploads" : "private-uploads")),
   },
   /** Durée de validité d'une session (et du JWT correspondant). */
   sessionTtlHours: toInt(process.env.SESSION_TTL_HOURS, 12),
@@ -87,6 +96,11 @@ export const config = {
     verifyToken: process.env.MESSENGER_VERIFY_TOKEN ?? "",
     graphUrl: `https://graph.facebook.com/${process.env.MESSENGER_GRAPH_VERSION ?? "v24.0"}`,
   },
+  /**
+   * Secret partagé avec le frontend : authentifie l'en-tête X-Client-IP (IP du visiteur).
+   * Indispensable sur Vercel, qui réécrit X-Forwarded-For entre le frontend et l'API.
+   */
+  internalApiSecret: process.env.INTERNAL_API_SECRET ?? "",
   isProduction: process.env.NODE_ENV === "production",
   smtp: {
     host: process.env.SMTP_HOST ?? "smtp.gmail.com",

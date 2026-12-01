@@ -39,8 +39,8 @@ export const createRegistrationSchema = z.object({
     .object({
       filename: z.string().trim().min(1).max(180),
       contentType: z.enum(ATTACHMENT_TYPES, { error: "Pièce jointe : PDF, JPG ou PNG uniquement" }),
-      // 5 Mo en base64 ≈ 6,7 millions de caractères
-      base64: z.string().max(7_000_000, "La pièce jointe ne doit pas dépasser 5 Mo"),
+      // 3 Mo en base64 ≈ 4 millions de caractères (corps limité à 4,5 Mo sur Vercel)
+      base64: z.string().max(4_200_000, "La pièce jointe ne doit pas dépasser 3 Mo"),
     })
     .optional(),
 }).superRefine((input, context) => {

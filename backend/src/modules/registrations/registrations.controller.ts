@@ -3,6 +3,7 @@ import type { z } from "zod";
 import type { createRegistrationSchema, idParamsSchema, listQuerySchema, updateStatusSchema } from "./registrations.schemas.js";
 import { sendRegistrationEmails } from "./registrations.emails.js";
 import * as service from "./registrations.service.js";
+import { runInBackground } from "../../lib/background.js";
 
 /** Champ piège anti-spam : un humain ne le remplit jamais → réponse « OK » sans rien enregistrer. */
 export const honeypot: RequestHandler = (req, res, next) => {
@@ -20,9 +21,9 @@ export const create: RequestHandler = async (req, res) => {
   console.info(`[contact] nouvelle ${requestType} ${registration.id}`);
   // E-mails envoyés en arrière-plan : la réponse n'attend pas le serveur SMTP,
   // et un échec d'envoi ne fait pas perdre la demande (déjà enregistrée).
-  void sendRegistrationEmails(registration, input.attachment).catch((err) =>
+  runInBackground(sendRegistrationEmails(registration, input.attachment).catch((err) =>
     console.error(`[contact] e-mails non envoyés pour ${registration.id}`, err),
-  );
+  ));
   res.status(201).json({ ok: true, id: registration.id });
 };
 

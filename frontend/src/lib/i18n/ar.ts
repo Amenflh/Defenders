@@ -297,7 +297,7 @@ export const ar: Dictionary = {
     step5: "5. ملف مرفق",
     step6: "6. النظام الداخلي",
     optional: "اختياري",
-    attachmentHint: "PDF أو JPG أو PNG — 5 ميغابايت كحد أقصى",
+    attachmentHint: "PDF أو JPG أو PNG — 3 ميغابايت كحد أقصى",
     firstName: "الاسم",
     lastName: "اللقب",
     email: "البريد الإلكتروني",

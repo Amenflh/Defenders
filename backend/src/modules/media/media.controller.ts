@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
-import { discardTemp, type UploadKind } from "./media.files.js";
+import { blobUploadSchema } from "../../lib/blob.js";
+import { discardTemp, isBlobUpload, type UploadKind } from "./media.files.js";
 import { type LinkMediaInput, type ListQuery, type UpdateMediaInput, uploadFieldsSchema } from "./media.schemas.js";
 import * as service from "./media.service.js";
 
@@ -8,7 +9,9 @@ export function upload(kind: UploadKind): RequestHandler {
     try {
       // Les champs texte arrivent avec le fichier (multipart) : validés ici, après multer.
       const fields = uploadFieldsSchema.parse(req.body ?? {});
-      const media = await service.upload(kind, req.file!, fields);
+      const media = isBlobUpload(req)
+        ? await service.uploadBlob(kind, blobUploadSchema.parse(req.body), fields)
+        : await service.upload(kind, req.file!, fields);
       res.status(201).json({ media });
     } finally {
       // Fichier temporaire supprimé dans tous les cas (déjà déplacé si l'envoi a réussi).

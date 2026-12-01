@@ -4,6 +4,8 @@ import { rename, rm } from "node:fs/promises";
 import path from "node:path";
 import express, { Router } from "express";
 import multer from "multer";
+import { config } from "../../config.js";
+import { blobUploadSchema, deleteBlob, inspectBlob } from "../../lib/blob.js";
 import { HttpError, ValidationError } from "../../lib/errors.js";
 import { requireAdmin } from "../../middlewares/auth.js";
 import { detectFormat, readHead } from "../media/media.files.js";
@@ -14,7 +16,7 @@ import { detectFormat, readHead } from "../media/media.files.js";
  * et l'extension est déduite de son CONTENU (jamais du nom envoyé) : impossible de déposer une page
  * HTML ou un script déguisé en image, qui serait sinon servi tel quel sous /uploads (faille XSS).
  */
-export const uploadDir = path.resolve("src/assets/uploads");
+export const uploadDir = config.uploads.cmsDir;
 fs.mkdirSync(uploadDir, { recursive: true });
 
 const MAX_MB = 25;
@@ -33,6 +35,20 @@ const upload = multer({
 
 export const uploadRoutes = Router();
 uploadRoutes.use(requireAdmin);
+
+/** Fichier déjà déposé sur Vercel Blob par le navigateur : signature et taille vérifiées, sinon supprimé. */
+uploadRoutes.post("/", async (req, res, next) => {
+  if (!req.is("application/json")) return next();
+  const body = blobUploadSchema.parse(req.body ?? {});
+  const { head, size } = await inspectBlob(body.blobUrl);
+  const format = detectFormat(head);
+  if (!format || size > MAX_MB * 1024 * 1024) {
+    await deleteBlob(body.blobUrl);
+    if (format) throw new HttpError(413, `Fichier trop volumineux : ${MAX_MB} Mo maximum`);
+    throw new ValidationError({ file: ["Le contenu du fichier ne correspond pas à une image ou une vidéo valide"] });
+  }
+  res.status(201).json({ file: { url: body.blobUrl, type: format.kind, originalName: body.originalName, size } });
+});
 
 uploadRoutes.post(
   "/",

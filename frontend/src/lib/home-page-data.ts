@@ -117,6 +117,8 @@ export const getHeroClips = cache(async (): Promise<HeroClip[]> => {
 /** Vrai si le fichier existe dans /public (évite de demander au navigateur une vidéo absente → erreur console). */
 function publicFileExists(url: string): boolean {
   if (!url.startsWith("/") || url.startsWith("/uploads/")) return true;
+  // Sur Vercel, le dossier public est servi par le CDN et absent du disque des fonctions : impossible de vérifier.
+  if (process.env.VERCEL) return true;
   try {
     return existsSync(join(process.cwd(), "public", decodeURIComponent(url)));
   } catch {

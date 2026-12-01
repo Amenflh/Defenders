@@ -1,5 +1,5 @@
 import { backendUrl } from "@/lib/api";
-import { clientIp, getSessionToken } from "@/lib/session";
+import { clientIpHeaders, getSessionToken } from "@/lib/session";
 
 /** En-têtes de la réponse de l'API transmis au navigateur (lecture vidéo par plages incluse). */
 const FORWARDED = ["content-type", "content-length", "content-range", "accept-ranges", "content-disposition", "cache-control", "x-content-type-options", "last-modified", "etag"];
@@ -19,7 +19,7 @@ export async function GET(request: Request, { params }: RouteContext<"/mon-espac
     const res = await fetch(backendUrl(`/api/me/resources/${id}/file`), {
       headers: {
         authorization: `Bearer ${token}`,
-        "x-forwarded-for": await clientIp(),
+        ...(await clientIpHeaders()),
         ...(request.headers.get("range") ? { range: request.headers.get("range")! } : {}),
       },
       cache: "no-store",

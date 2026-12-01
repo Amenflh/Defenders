@@ -1,12 +1,13 @@
 import { backendUrl } from "@/lib/api";
 import { clearPublicCache } from "@/lib/public-cache";
-import { clientIp, getSessionToken } from "@/lib/session";
+import { clientIpHeaders, getSessionToken } from "@/lib/session";
 
 /**
  * POST /admin/medias/upload?type=image|video|cms|resource — relaie l'envoi d'un fichier vers l'API :
  *   image / video → /api/admin/media/… (onglet Médias) ; cms → /api/admin/uploads (tableau de bord) ;
  *   resource → /api/admin/resources (supports réservés aux inscrits, stockés en privé).
  * Le corps (multipart) est transmis en flux continu, sans limite des Server Actions.
+ * Sur Vercel, le fichier est déjà sur Vercel Blob : le corps est alors un JSON (adresse + champs), voir sendAdminFile.ts.
  * Le jeton reste côté serveur (cookie httpOnly) ; le rôle admin est vérifié par l'API.
  * Exclu du proxy (proxy.ts) : celui-ci mettrait le corps en mémoire au-delà de 10 Mo.
  */
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
   if (!token) return Response.json({ error: "Authentification requise" }, { status: 401 });
 
   const contentType = request.headers.get("content-type") ?? "";
-  if (!contentType.startsWith("multipart/form-data")) return Response.json({ error: "Envoi invalide" }, { status: 400 });
+  if (!contentType.startsWith("multipart/form-data") && !contentType.startsWith("application/json")) return Response.json({ error: "Envoi invalide" }, { status: 400 });
 
   try {
     const res = await fetch(backendUrl(target), {
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
         "content-type": contentType,
         ...(request.headers.get("content-length") ? { "content-length": request.headers.get("content-length")! } : {}),
         authorization: `Bearer ${token}`,
-        "x-forwarded-for": await clientIp(),
+        ...(await clientIpHeaders()),
       },
     });
     clearPublicCache();

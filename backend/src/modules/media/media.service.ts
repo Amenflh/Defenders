@@ -1,7 +1,8 @@
 import type { MediaType, Prisma } from "../../generated/prisma/client.js";
 import { NotFoundError, ValidationError } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
-import { deleteStoredFile, storeFile, type UploadKind } from "./media.files.js";
+import type { BlobUpload } from "../../lib/blob.js";
+import { deleteStoredFile, storeBlob, storeFile, type UploadKind } from "./media.files.js";
 import type { LinkMediaInput, ListQuery, UpdateMediaInput, UploadFields } from "./media.schemas.js";
 
 const select = {
@@ -29,13 +30,22 @@ async function assertFormation(formationId: number | null | undefined) {
 /** Range le fichier vérifié et l'enregistre en base, associé à une formation et/ou une catégorie de galerie. */
 export async function upload(kind: UploadKind, file: Express.Multer.File, fields: UploadFields) {
   await assertFormation(fields.formationId);
-  const stored = await storeFile(kind, file);
+  return save(kind, await storeFile(kind, file), file.originalname, fields);
+}
+
+/** Même chose pour un fichier déjà déposé sur Vercel Blob par le navigateur. */
+export async function uploadBlob(kind: UploadKind, blob: BlobUpload, fields: UploadFields) {
+  await assertFormation(fields.formationId);
+  return save(kind, await storeBlob(kind, blob), blob.originalName || "Média", fields);
+}
+
+async function save(kind: UploadKind, stored: { storageKey: string; url: string; mimeType: string; sizeBytes: number }, originalName: string, fields: UploadFields) {
   try {
     return await prisma.media.create({
       data: {
         type: kind as MediaType,
         ...stored,
-        title: fields.title || file.originalname.slice(0, 120),
+        title: fields.title || originalName.slice(0, 120),
         category: fields.category,
         formationId: fields.formationId,
         academy: fields.academy,

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { formatSize } from "@/lib/program";
+import { blobUploads, sendViaBlob, textFields } from "./sendAdminFile";
 import { deleteResourceAction, getResourcesAction, updateResourceAction, type AdminResource } from "./program-actions";
 
 /** Onglet « Ressources » : supports (PDF, vidéos, images, liens) visibles seulement des stagiaires inscrits. */
@@ -102,9 +103,17 @@ function UploadForm({ formations, onDone }: { formations: { id: number; name: st
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch("/admin/medias/upload?type=resource", { method: "POST", body: data });
-      const body = (await res.json().catch(() => null)) as { error?: string; errors?: Record<string, string[]> } | null;
-      if (res.ok) {
+      const file = data.get("file");
+      // Production sur Vercel : le fichier part directement vers Vercel Blob, puis l'API l'enregistre.
+      const { status, body } =
+        blobUploads && file instanceof File && file.size > 0
+          ? await sendViaBlob("resource", file, textFields(data))
+          : await fetch("/admin/medias/upload?type=resource", { method: "POST", body: data }).then(async (res) => ({
+              status: res.status,
+              body: (await res.json().catch(() => null)) as { error?: string; errors?: Record<string, string[]> } | null,
+            }));
+      if (status === 0) throw new Error(body?.error);
+      if (status >= 200 && status < 300) {
         setMessage({ ok: true, text: "Ressource ajoutée." });
         form.reset();
         onDone();

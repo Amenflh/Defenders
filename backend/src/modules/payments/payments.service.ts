@@ -4,6 +4,7 @@ import { prisma } from "../../lib/prisma.js";
 import { notifyDepositPaid } from "./payments.emails.js";
 import { activeProvider, type ProviderStatus } from "./payments.provider.js";
 import { getProgramSettings } from "./payments.settings.js";
+import { runInBackground } from "../../lib/background.js";
 
 /** Configuration publique : le site n'affiche le bouton « Payer l'acompte » que si `enabled`. */
 export async function paymentConfig() {
@@ -72,7 +73,7 @@ export async function settle(providerRef: string, status: ProviderStatus) {
     return { status, registrationId: payment.registrationId, justPaid: status === "paid" };
   });
   if (result.justPaid) {
-    void notifyDepositPaid(result.registrationId).catch((err) => console.error("[paiement] e-mails non envoyés", err));
+    runInBackground(notifyDepositPaid(result.registrationId).catch((err) => console.error("[paiement] e-mails non envoyés", err)));
   }
   return { status: result.status, registrationId: result.registrationId };
 }

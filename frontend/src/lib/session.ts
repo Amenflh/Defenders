@@ -31,6 +31,17 @@ export async function clientIp(): Promise<string> {
   return chain[Math.max(0, chain.length - TRUSTED_PROXY_HOPS)] || h.get("x-real-ip") || "unknown";
 }
 
+/**
+ * En-têtes transmettant l'IP du visiteur à l'API. Sur Vercel, X-Forwarded-For est réécrit par la plateforme
+ * entre le frontend et l'API : l'IP part donc aussi dans X-Client-IP, authentifiée par le secret partagé
+ * INTERNAL_API_SECRET (même valeur des deux côtés).
+ */
+export async function clientIpHeaders(): Promise<Record<string, string>> {
+  const ip = await clientIp();
+  const secret = process.env.INTERNAL_API_SECRET;
+  return { "x-forwarded-for": ip, ...(secret ? { "x-client-ip": ip, "x-internal-secret": secret } : {}) };
+}
+
 export async function getSessionToken(): Promise<string | undefined> {
   return (await cookies()).get(SESSION_COOKIE)?.value;
 }
@@ -79,7 +90,7 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
     signal: AbortSignal.timeout(8000),
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
-      "X-Forwarded-For": await clientIp(),
+      ...(await clientIpHeaders()),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init.headers,
     },

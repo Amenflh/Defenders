@@ -4,6 +4,7 @@ import { ForbiddenError } from "../../lib/errors.js";
 import type { afterQuerySchema, conversationParamsSchema, sendMessageSchema } from "./chat.schemas.js";
 import { notifyTeamOfMessage } from "./chat.emails.js";
 import * as service from "./chat.service.js";
+import { runInBackground } from "../../lib/background.js";
 
 type After = z.infer<typeof afterQuerySchema>;
 type Params = z.infer<typeof conversationParamsSchema>;
@@ -32,7 +33,7 @@ export const sendMine: RequestHandler = async (req, res) => {
   const { message, notifyTeam } = await service.postClientMessage(user.id, body);
   if (notifyTeam) {
     // En arrière-plan : la réponse n'attend pas le serveur SMTP.
-    void notifyTeamOfMessage(user, body).catch((err) => console.error("[chat] e-mail équipe non envoyé", err));
+    runInBackground(notifyTeamOfMessage(user, body).catch((err) => console.error("[chat] e-mail équipe non envoyé", err)));
   }
   res.status(201).json({ message });
 };

@@ -37,8 +37,8 @@ export async function submitContact(prev: ContactState, formData: FormData): Pro
   let attachmentPayload: { filename: string; contentType: string; base64: string } | undefined;
 
   if (typeof attachment === "object" && attachment instanceof File && attachment.size > 0) {
-    if (attachment.size > 5 * 1024 * 1024) {
-      return { status: "error", message: "La pièce jointe ne doit pas dépasser 5 Mo.", attempt: prev.attempt + 1 };
+    if (attachment.size > 3 * 1024 * 1024) {
+      return { status: "error", message: "La pièce jointe ne doit pas dépasser 3 Mo.", attempt: prev.attempt + 1 };
     }
     if (!["application/pdf", "image/jpeg", "image/png"].includes(attachment.type)) {
       return { status: "error", message: "La pièce jointe doit être un PDF, JPG/JPEG ou PNG.", attempt: prev.attempt + 1 };

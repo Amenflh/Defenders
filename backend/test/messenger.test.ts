@@ -14,7 +14,7 @@ let sendCount = 0;
 const realFetch = globalThis.fetch;
 
 before(() => {
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input);
     if (!url.startsWith("https://graph.facebook.com/")) return realFetch(input, init);
     graphCalls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : null });

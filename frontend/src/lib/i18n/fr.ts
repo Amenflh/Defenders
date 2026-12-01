@@ -296,7 +296,7 @@ export const fr = {
     step5: "5. Pièce jointe",
     step6: "6. Règlement intérieur",
     optional: "Facultatif",
-    attachmentHint: "PDF, JPG ou PNG — 5 Mo max",
+    attachmentHint: "PDF, JPG ou PNG — 3 Mo max",
     firstName: "Prénom",
     lastName: "Nom",
     email: "E-mail",

@@ -37,6 +37,8 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     // Images optimisées gardées 1 jour (au lieu de 60 s) : moins de recalculs AVIF/WebP, coûteux en processeur.
     minimumCacheTTL: 86_400,
+    // Médias téléversés depuis l'admin en production (Vercel Blob).
+    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
   },
   // En-têtes de sécurité (toutes les pages) et cache navigateur des fichiers du dossier public.
   async headers() {

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { ACADEMIES, ACADEMY_NAME, MEDIA_CATEGORIES } from "@/lib/academies";
+import { blobUploads, sendViaBlob, textFields } from "../sendAdminFile";
 import { addMediaLink, refreshMedia } from "./actions";
 
 /** Emplacement et académie d'un média (envoi, lien et modification). */
@@ -89,6 +90,28 @@ export function MediaUploader({ formations }: { formations: { id: number; name: 
     if (!limits.accept.split(",").includes(file.type)) return setMessage({ tone: "error", text: `Format non accepté : ${limits.label} uniquement.` });
     if (file.size > limits.maxMb * 1024 * 1024) return setMessage({ tone: "error", text: `Fichier trop volumineux : ${limits.maxMb} Mo maximum.` });
 
+    const finish = async (status: number, body: { error?: string; errors?: Record<string, string[]> } | null) => {
+      setProgress(null);
+      if (status === 201) {
+        formRef.current?.reset();
+        setMessage({ tone: "ok", text: `${kind === "image" ? "Image" : "Vidéo"} envoyée.` });
+        await refreshMedia();
+        router.refresh();
+      } else if (xhr.status === 401) {
+        router.push("/login?next=/admin/medias");
+      } else {
+        setMessage({ tone: "error", text: Object.values(body?.errors ?? {})[0]?.[0] ?? body?.error ?? `Échec de l'envoi (${status}).` });
+      }
+    };
+
+    setProgress(0);
+    // Production sur Vercel : dépôt direct sur Vercel Blob, puis enregistrement auprès de l'API.
+    if (blobUploads) {
+      data.delete("file");
+      void sendViaBlob(kind, file, textFields(data), setProgress).then(({ status, body }) => finish(status, body));
+      return;
+    }
+
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `/admin/medias/upload?type=${kind}`);
     xhr.responseType = "json";
@@ -97,21 +120,7 @@ export function MediaUploader({ formations }: { formations: { id: number; name: 
       setProgress(null);
       setMessage({ tone: "error", text: "Envoi interrompu (connexion perdue). Réessayez." });
     };
-    xhr.onload = async () => {
-      setProgress(null);
-      const body = xhr.response as { error?: string; errors?: Record<string, string[]> } | null;
-      if (xhr.status === 201) {
-        formRef.current?.reset();
-        setMessage({ tone: "ok", text: `${kind === "image" ? "Image" : "Vidéo"} envoyée.` });
-        await refreshMedia();
-        router.refresh();
-      } else if (xhr.status === 401) {
-        router.push("/login?next=/admin/medias");
-      } else {
-        setMessage({ tone: "error", text: Object.values(body?.errors ?? {})[0]?.[0] ?? body?.error ?? `Échec de l'envoi (${xhr.status}).` });
-      }
-    };
-    setProgress(0);
+    xhr.onload = () => void finish(xhr.status, xhr.response as { error?: string; errors?: Record<string, string[]> } | null);
     xhr.send(data);
   }
 

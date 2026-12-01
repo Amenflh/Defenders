@@ -297,7 +297,7 @@ export const en: Dictionary = {
     step5: "5. Attachment",
     step6: "6. Internal rules",
     optional: "Optional",
-    attachmentHint: "PDF, JPG or PNG — 5 MB max",
+    attachmentHint: "PDF, JPG or PNG — 3 MB max",
     firstName: "First name",
     lastName: "Last name",
     email: "Email",

@@ -1,9 +1,16 @@
+import { blobUploads, sendViaBlob } from "./sendAdminFile";
+
 /**
  * Envoi d'un fichier du tableau de bord vers l'API (/api/admin/uploads), depuis le navigateur.
  * Passe par la route en flux continu /admin/medias/upload : pas de limite de taille des Server Actions
  * (6 Mo) ni de délai de 8 s, contrairement à un envoi par Server Action.
  */
 export async function uploadFile(file: File): Promise<{ ok: boolean; file?: { url: string; type: string }; error?: string }> {
+  if (blobUploads) {
+    const { status, body } = await sendViaBlob("cms", file, {});
+    if (status !== 201) return { ok: false, error: Object.values(body?.errors ?? {})[0]?.[0] ?? body?.error ?? "Envoi impossible." };
+    return { ok: true, file: body?.file as { url: string; type: string } };
+  }
   const formData = new FormData();
   formData.set("file", file);
   try {

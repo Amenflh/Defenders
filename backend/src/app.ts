@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { config } from "./config.js";
+import { clientIpFromFrontend } from "./middlewares/clientIp.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
@@ -31,13 +32,14 @@ export function createApp() {
   app.disable("x-powered-by");
   // Derrière le frontend / un reverse proxy : nécessaire pour que le rate limit voie la bonne IP.
   app.set("trust proxy", 1);
+  app.use(clientIpFromFrontend);
   app.use(helmet());
   app.use(cors({ origin: config.corsOrigins }));
   // Fichiers du tableau de bord (CMS) : seulement images et vidéos vérifiées.
   app.use("/uploads", cmsUploadsStatic);
   // Webhook de la page Facebook : AVANT express.json, la signature se vérifie sur le corps brut.
   app.use("/api/webhooks/messenger", messengerWebhookRoutes);
-  // Seul le formulaire d'inscription accepte un corps volumineux (pièce jointe de 5 Mo en base64).
+  // Seul le formulaire d'inscription accepte un corps volumineux (pièce jointe de 3 Mo en base64).
   app.use("/api/contact", express.json({ limit: "7mb" }));
   // Contenus de l'admin (fiches de formation en trois langues, textes du site) : plus volumineux.
   app.use("/api/admin", express.json({ limit: "512kb" }));

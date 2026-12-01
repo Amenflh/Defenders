@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { RequestHandler } from "express";
 import multer from "multer";
 import { config } from "../../config.js";
+import { type BlobUpload, deleteBlob, inspectBlob, isOwnBlobUrl } from "../../lib/blob.js";
 import { BadRequestError, HttpError, ValidationError } from "../../lib/errors.js";
 
 export type UploadKind = "image" | "video";
@@ -55,6 +56,9 @@ export const ACCEPTED = {
 const tmpDir = join(config.uploads.dir, ".tmp");
 for (const dir of [tmpDir, join(config.uploads.dir, "images"), join(config.uploads.dir, "videos")]) mkdirSync(dir, { recursive: true });
 
+/** Envoi JSON (fichier déjà déposé sur Vercel Blob) plutôt que multipart. */
+export const isBlobUpload = (req: { is: (type: string) => string | false | null }) => Boolean(req.is("application/json"));
+
 /** Middleware multer : un seul fichier, champ « file », taille maximale selon le type. */
 export function receiveFile(kind: UploadKind): RequestHandler {
   const upload = multer({
@@ -67,7 +71,7 @@ export function receiveFile(kind: UploadKind): RequestHandler {
   }).single("file");
 
   return (req, res, next) =>
-    upload(req, res, (err: unknown) => {
+    isBlobUpload(req) ? next() : upload(req, res, (err: unknown) => {
       if (!err) return req.file ? next() : next(new ValidationError({ file: ["Aucun fichier reçu (champ « file »)"] }));
       if (err instanceof multer.MulterError) {
         if (err.code === "LIMIT_FILE_SIZE") return next(new HttpError(413, `Fichier trop volumineux : ${ACCEPTED[kind].maxMb()} Mo maximum`));
@@ -101,8 +105,25 @@ export async function storeFile(kind: UploadKind, file: Express.Multer.File) {
   return { storageKey, url: `/uploads/${storageKey}`, mimeType: format.mime, sizeBytes: file.size };
 }
 
+/**
+ * Fichier déjà déposé sur Vercel Blob par le navigateur : vérifie sa signature et sa taille.
+ * Fichier non conforme → supprimé du magasin et erreur 422. La clé de stockage est alors son adresse.
+ */
+export async function storeBlob(kind: UploadKind, upload: BlobUpload) {
+  const { head, size } = await inspectBlob(upload.blobUrl);
+  const format = FORMATS[kind].find((f) => f.matches(head));
+  const tooBig = size > ACCEPTED[kind].maxMb() * 1024 * 1024;
+  if (!format || tooBig) {
+    await deleteBlob(upload.blobUrl);
+    if (tooBig) throw new HttpError(413, `Fichier trop volumineux : ${ACCEPTED[kind].maxMb()} Mo maximum`);
+    throw new ValidationError({ file: [`Le contenu du fichier n'est pas une ${kind === "image" ? "image" : "vidéo"} valide (${ACCEPTED[kind].label})`] });
+  }
+  return { storageKey: upload.blobUrl, url: upload.blobUrl, mimeType: format.mime, sizeBytes: size };
+}
+
 /** Supprime un fichier téléversé (silencieux s'il n'existe plus). */
 export async function deleteStoredFile(storageKey: string) {
+  if (isOwnBlobUrl(storageKey)) return deleteBlob(storageKey);
   if (!/^(images|videos)\/[\w-]+\.\w+$/.test(storageKey)) return;
   await rm(join(config.uploads.dir, storageKey), { force: true });
 }

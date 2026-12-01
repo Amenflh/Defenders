@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
+import { Readable } from "node:stream";
 import { Router, type RequestHandler } from "express";
 import multer from "multer";
 import { z } from "zod";
 import { config } from "../../config.js";
+import { blobUploadSchema } from "../../lib/blob.js";
 import { BadRequestError, ForbiddenError, HttpError, NotFoundError, ValidationError } from "../../lib/errors.js";
 import { requireAdmin, requireAuth } from "../../middlewares/auth.js";
 import { validate } from "../../middlewares/validate.js";
@@ -33,7 +35,7 @@ const updateSchema = z.object({
 
 /** Réception d'un support (champ « file », facultatif pour un lien) dans le dossier temporaire privé. */
 const receive: RequestHandler = (req, res, next) =>
-  multer({
+  req.is("application/json") ? next() : multer({
     storage: multer.diskStorage({ destination: service.resourcesTmpDir, filename: (_req, _file, cb) => cb(null, randomUUID()) }),
     limits: { fileSize: config.uploads.maxVideoMb * 1024 * 1024, files: 1, fields: 10, fieldSize: 10_000 },
   }).single("file")(req, res, (err: unknown) => {
@@ -57,7 +59,9 @@ adminResourceRoutes.post("/", receive, async (req, res) => {
     if (!parsed.success) {
       throw new ValidationError(Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0] ?? "form"), [i.message]])));
     }
-    res.status(201).json({ resource: await service.create(parsed.data, req.file) });
+    // Fichier déjà déposé sur Vercel Blob par le navigateur (envoi JSON) : seule son adresse arrive ici.
+    const blob = req.is("application/json") && (req.body as { blobUrl?: unknown })?.blobUrl ? blobUploadSchema.parse(req.body) : undefined;
+    res.status(201).json({ resource: await service.create(parsed.data, req.file, blob) });
   } finally {
     if (req.file) await rm(req.file.path, { force: true }); // temporaire (déjà déplacé si accepté)
   }
@@ -87,7 +91,22 @@ myResourceRoutes.get("/:id/file", validate({ params: idParams }, notFound), asyn
   res.setHeader("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`);
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.sendFile(file.path, { dotfiles: "deny" }, (err) => {
-    if (err && !res.headersSent) res.status(404).json({ error: "Fichier introuvable" });
-  });
+  if ("path" in file) {
+    res.sendFile(file.path, { dotfiles: "deny" }, (err) => {
+      if (err && !res.headersSent) res.status(404).json({ error: "Fichier introuvable" });
+    });
+    return;
+  }
+  // Fichier sur Vercel Blob : relayé en flux (plages « Range » comprises), son adresse n'est jamais révélée.
+  const upstream = await fetch(file.blobUrl, { headers: req.headers.range ? { range: req.headers.range } : {}, cache: "no-store" });
+  if (!upstream.ok || !upstream.body) {
+    res.status(upstream.status === 416 ? 416 : 404).json({ error: "Fichier introuvable" });
+    return;
+  }
+  res.status(upstream.status);
+  for (const name of ["content-length", "content-range", "accept-ranges", "etag", "last-modified"]) {
+    const value = upstream.headers.get(name);
+    if (value) res.setHeader(name, value);
+  }
+  Readable.fromWeb(upstream.body as import("node:stream/web").ReadableStream).pipe(res);
 });

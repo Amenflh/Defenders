@@ -8,6 +8,7 @@ import type {
 } from "./security-quotes.schemas.js";
 import { sendSecurityQuoteEmails } from "./security-quotes.emails.js";
 import * as service from "./security-quotes.service.js";
+import { runInBackground } from "../../lib/background.js";
 
 export const honeypot: RequestHandler = (req, res, next) => {
   if (typeof req.body?.website === "string" && req.body.website.trim() !== "") {
@@ -20,9 +21,9 @@ export const honeypot: RequestHandler = (req, res, next) => {
 export const create: RequestHandler = async (req, res) => {
   const quote = await service.createSecurityQuote(req.valid.body as z.infer<typeof createSecurityQuoteSchema>);
   console.info(`[security-quotes] nouvelle demande ${quote.id}`);
-  void sendSecurityQuoteEmails(quote).catch((err) =>
+  runInBackground(sendSecurityQuoteEmails(quote).catch((err) =>
     console.error(`[security-quotes] e-mails non envoyés pour ${quote.id}`, err),
-  );
+  ));
   res.status(201).json({ ok: true, id: quote.id });
 };
 
