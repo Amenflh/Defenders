@@ -1,13 +1,14 @@
 # Jamais envoyé à Vercel : secrets, dépendances, fichiers locaux (Vercel réinstalle et recompile).
+# Chemins ancrés (/…) : « uploads » seul exclurait aussi src/modules/uploads.
 .env
 .env.*
 !.env.example
-node_modules
-dist
-public
-uploads
-private-uploads
-src/assets/uploads
-tmp
-test
-coverage
+/node_modules
+/dist
+/public
+/uploads
+/private-uploads
+/src/assets/uploads
+/tmp
+/test
+/coverage

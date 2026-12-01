@@ -1,8 +1,8 @@
-# Jamais envoyé à Vercel : secrets, dépendances, build local.
+# Jamais envoyé à Vercel : secrets, dépendances, build local (chemins ancrés à la racine du frontend).
 .env
 .env.*
 !.env.example
-node_modules
-.next
-tests
-tsconfig.tsbuildinfo
+/node_modules
+/.next
+/tests
+/tsconfig.tsbuildinfo

@@ -2,8 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci",
-  "buildCommand": "npm run build && node -e \"require('fs').mkdirSync('public',{recursive:true})\"",
-  "outputDirectory": "public",
+  "buildCommand": "npm run build",
+  "outputDirectory": "static",
   "rewrites": [
     {
       "source": "/(.*)",

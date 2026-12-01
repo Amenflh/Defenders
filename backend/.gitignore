@@ -8,3 +8,5 @@ node_modules/
 /uploads/
 /src/assets/uploads/
 /private-uploads/
+.vercel
+.env*

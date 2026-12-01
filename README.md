@@ -303,3 +303,28 @@ Ils ne demandent aucune installation : `cd frontend && npm test`.
 - Valeurs par défaut des coordonnées : `frontend/src/lib/site.ts` ; textes d'origine : `frontend/src/lib/i18n/`
 - Médias : `frontend/public/pics/` et `frontend/public/pics/banner_images/`
 - En production (HTTPS) : définir `COOKIE_SECURE=true` pour le frontend
+
+## Déploiement Vercel + Neon
+
+Production : deux projets Vercel (équipe `project-3d47`), région `fra1`, base Neon `defenders-db` (Francfort).
+
+| Projet | Dossier | URL |
+| --- | --- | --- |
+| `defenders-web` | `frontend/` (Next.js) | https://defenders-web.vercel.app |
+| `defenders-api` | `backend/` (Express en fonction serverless, `api/index.js`) | https://defenders-api.vercel.app |
+
+- **Fichiers** : magasin Vercel Blob `defenders-media` (public). En production le navigateur envoie les fichiers
+  directement à Blob (`/admin/medias/blob` délivre le jeton), l'API vérifie leur contenu. Sans `BLOB_READ_WRITE_TOKEN`
+  (local, Docker), stockage disque comme avant.
+- **Variables** : `DATABASE_URL` et `BLOB_READ_WRITE_TOKEN` sont injectées par les intégrations Neon et Blob.
+  À définir en plus — API : `JWT_SECRET`, `INTERNAL_API_SECRET`, `SITE_URL`, `CORS_ORIGINS`, `ADMIN_*`, `SMTP_*`,
+  `CONTACT_TO`, `SECURITY_CONTACT_TO`, `DB_POOL_MAX=3` ; site : `BACKEND_URL`, `NEXT_PUBLIC_SITE_URL`,
+  `INTERNAL_API_SECRET` (même valeur que l'API), `BLOB_READ_WRITE_TOKEN`, `NEXT_PUBLIC_BLOB_UPLOADS=true`.
+- **Nouvelle migration** : l'API ne migre pas au démarrage. Avant de déployer, avec l'URL directe de Neon
+  (`DATABASE_URL_UNPOOLED`, voir `vercel env pull` dans `backend/`) :
+
+```bash
+cd backend && DATABASE_URL="<url directe Neon>" npm run db:migrate && DATABASE_URL="<url directe Neon>" npm run db:seed:app
+```
+
+- **Déployer** : `npx vercel deploy --prod` dans `backend/` puis dans `frontend/`.
