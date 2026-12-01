@@ -13,7 +13,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 300,
-      "includeFiles": "dist/**"
+      "includeFiles": "{dist/**,src/assets/logo.jpg}"
     }
   },
   "regions": [
