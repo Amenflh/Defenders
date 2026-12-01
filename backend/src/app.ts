@@ -19,6 +19,7 @@ import {
 import { cmsAdminRoutes, cmsPublicRoutes } from "./modules/cms/cms.routes.js";
 import { cmsUploadsStatic, uploadRoutes } from "./modules/uploads/upload.routes.js";
 import { adminChatRoutes, myChatRoutes } from "./modules/chat/chat.routes.js";
+import { messengerWebhookRoutes } from "./modules/messenger/messenger.routes.js";
 import { adminPaymentsRoutes, myPaymentsRoutes, paymentsPublicRoutes } from "./modules/payments/payments.routes.js";
 import { adminReferralRoutes, myReferralRoutes, referralsPublicRoutes } from "./modules/referrals/referrals.routes.js";
 import { adminResourceRoutes, myResourceRoutes } from "./modules/resources/resources.routes.js";
@@ -34,6 +35,8 @@ export function createApp() {
   app.use(cors({ origin: config.corsOrigins }));
   // Fichiers du tableau de bord (CMS) : seulement images et vidéos vérifiées.
   app.use("/uploads", cmsUploadsStatic);
+  // Webhook de la page Facebook : AVANT express.json, la signature se vérifie sur le corps brut.
+  app.use("/api/webhooks/messenger", messengerWebhookRoutes);
   // Seul le formulaire d'inscription accepte un corps volumineux (pièce jointe de 5 Mo en base64).
   app.use("/api/contact", express.json({ limit: "7mb" }));
   // Contenus de l'admin (fiches de formation en trois langues, textes du site) : plus volumineux.

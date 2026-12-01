@@ -25,4 +25,8 @@ Object.assign(process.env, {
   // Aucun e-mail réel pendant les tests.
   SMTP_USER: "",
   SMTP_PASS: "",
+  // Page Facebook factice : les appels à graph.facebook.com sont simulés dans messenger.test.ts.
+  MESSENGER_PAGE_ACCESS_TOKEN: "test-page-token",
+  MESSENGER_APP_SECRET: "test-app-secret",
+  MESSENGER_VERIFY_TOKEN: "test-verify-token",
 });

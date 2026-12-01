@@ -7,11 +7,17 @@ export type ChatMessage = { id: number; sender: ChatSender; body: string; create
 export type ThreadResult = { ok: true; messages: ChatMessage[]; readAt: string | null } | { ok: false };
 export type SendResult = { ok: true; message: ChatMessage } | { ok: false; error: string };
 
-export type ChatContact = { id: number; name: string; email: string; phone: string };
+/** Interlocuteur : compte client du site (id) ou contact de la page Facebook (id null, sans e-mail ni téléphone). */
+export type ChatContact = { id: number | null; name: string; email: string; phone: string };
+export type ChatChannel = "site" | "messenger";
+/** Conversation Messenger : publicité d'origine et date limite de réponse (24 h après le dernier message du contact). */
+export type MessengerInfo = { sourceAdId: string | null; sourceAdTitle: string | null; replyUntil: string | null };
 export type ConversationSummary = {
   id: number;
   lastMessageAt: string;
+  channel: ChatChannel;
   user: ChatContact;
+  messenger: MessengerInfo | null;
   lastMessage: ChatMessage | null;
   unread: number;
 };

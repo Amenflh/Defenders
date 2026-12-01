@@ -50,6 +50,9 @@ services:
       KONNECT_API_KEY: ${KONNECT_API_KEY:-}
       KONNECT_WALLET_ID: ${KONNECT_WALLET_ID:-}
       KONNECT_API_URL: ${KONNECT_API_URL:-https://api.konnect.network/api/v2}
+      MESSENGER_PAGE_ACCESS_TOKEN: ${MESSENGER_PAGE_ACCESS_TOKEN:-}
+      MESSENGER_APP_SECRET: ${MESSENGER_APP_SECRET:-}
+      MESSENGER_VERIFY_TOKEN: ${MESSENGER_VERIFY_TOKEN:-}
     volumes:
       # Images et vidéos téléversées depuis l'espace admin
       - uploads:/app/uploads

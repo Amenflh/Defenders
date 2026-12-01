@@ -386,17 +386,34 @@ enum ChatSender {
   admin
 }
 
+enum ChatChannel {
+  site
+  messenger
+}
+
 /// Une conversation par compte client, partagée par toute l'équipe admin.
 model Conversation {
-  id            Int       @id @default(autoincrement())
-  userId        Int       @unique @map("user_id")
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  lastMessageAt DateTime  @default(now()) @map("last_message_at") @db.Timestamptz(6)
+  id            Int         @id @default(autoincrement())
+  /// Canal : compte client du site, ou contact de la page Facebook (Messenger, publicités « Envoyer un message »).
+  channel       ChatChannel @default(site)
+  /// Compte client (canal « site » uniquement).
+  userId        Int?        @unique @map("user_id")
+  /// Identifiant du contact pour la page (PSID Messenger, canal « messenger » uniquement).
+  messengerPsid String?     @unique @map("messenger_psid")
+  /// Nom affiché du contact Messenger (profil Facebook, lu à la première réception).
+  contactName   String      @default("") @map("contact_name")
+  /// Publicité d'origine (clic sur « Envoyer un message » d'une publicité).
+  sourceAdId    String?     @map("source_ad_id")
+  sourceAdTitle String?     @map("source_ad_title")
+  /// Dernier message reçu du contact : Facebook n'autorise une réponse que dans les 24 h qui suivent.
+  lastInboundAt DateTime?   @map("last_inbound_at") @db.Timestamptz(6)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastMessageAt DateTime    @default(now()) @map("last_message_at") @db.Timestamptz(6)
   /// Dernière lecture par l'équipe / par le client : les messages postérieurs de l'autre côté sont « non lus ».
-  adminReadAt   DateTime? @map("admin_read_at") @db.Timestamptz(6)
-  clientReadAt  DateTime? @map("client_read_at") @db.Timestamptz(6)
+  adminReadAt   DateTime?   @map("admin_read_at") @db.Timestamptz(6)
+  clientReadAt  DateTime?   @map("client_read_at") @db.Timestamptz(6)
 
-  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages ChatMessage[]
 
   @@index([lastMessageAt(sort: Desc)])
@@ -410,6 +427,8 @@ model ChatMessage {
   /// Admin qui a répondu (null pour un message du client).
   authorId       Int?       @map("author_id")
   body           String
+  /// Identifiant du message chez Facebook (mid) : évite les doublons (renvois du webhook, échos de nos envois).
+  externalId     String?    @unique @map("external_id")
   createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)

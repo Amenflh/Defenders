@@ -31,5 +31,10 @@ export async function replyAction(id: number, body: string): Promise<SendResult>
   const res = await adminFetch(`/api/admin/chat/${id}`, { method: "POST", body: JSON.stringify({ body }) });
   if (res?.ok) return { ok: true, message: ((await res.json()) as { message: ChatMessage }).message };
   if (res?.status === 422) return { ok: false, error: "Message vide ou trop long (2000 caractères max)." };
+  // Messenger : fenêtre de 24 h dépassée, page non reliée, refus de Facebook — l'API donne la raison.
+  if (res && [409, 502, 503].includes(res.status)) {
+    const data = (await res.json().catch(() => null)) as { error?: string } | null;
+    if (data?.error) return { ok: false, error: data.error };
+  }
   return { ok: false, error: "Réponse non envoyée. Réessayez." };
 }

@@ -1,6 +1,7 @@
-import type { ChatSender } from "../../generated/prisma/client.js";
-import { NotFoundError } from "../../lib/errors.js";
+import { Prisma, type ChatChannel, type ChatSender } from "../../generated/prisma/client.js";
+import { HttpError, NotFoundError } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
+import { messengerEnabled, REPLY_WINDOW_MS, sendText } from "../messenger/messenger.graph.js";
 
 /** Nombre maximum de messages renvoyés par requête (historique le plus récent). */
 const PAGE = 200;
@@ -63,6 +64,42 @@ export async function postClientMessage(userId: number, body: string) {
 
 // ---------------------------------------------------------------- Côté équipe (admin)
 
+/** Champs d'une conversation nécessaires pour décrire l'interlocuteur (compte du site ou contact Messenger). */
+const contactSelect = {
+  channel: true,
+  contactName: true,
+  sourceAdId: true,
+  sourceAdTitle: true,
+  lastInboundAt: true,
+  user: { select: { id: true, name: true, email: true, phone: true } },
+} as const;
+
+type ContactRow = {
+  channel: ChatChannel;
+  contactName: string;
+  sourceAdId: string | null;
+  sourceAdTitle: string | null;
+  lastInboundAt: Date | null;
+  user: { id: number; name: string; email: string; phone: string } | null;
+};
+
+/**
+ * Interlocuteur au même format pour les deux canaux. Pour Messenger : origine publicitaire éventuelle
+ * et date limite de réponse (24 h après le dernier message du contact, règle de Facebook).
+ */
+function describeContact(row: ContactRow) {
+  const user = row.user ?? { id: null, name: row.contactName || "Contact Messenger", email: "", phone: "" };
+  const messenger =
+    row.channel === "messenger"
+      ? {
+          sourceAdId: row.sourceAdId,
+          sourceAdTitle: row.sourceAdTitle,
+          replyUntil: row.lastInboundAt ? new Date(row.lastInboundAt.getTime() + REPLY_WINDOW_MS) : null,
+        }
+      : null;
+  return { channel: row.channel, user, messenger };
+}
+
 /** Boîte de réception : conversations les plus récentes d'abord, avec aperçu et nombre de messages non lus. */
 export async function listConversations() {
   const conversations = await prisma.conversation.findMany({
@@ -72,12 +109,18 @@ export async function listConversations() {
       id: true,
       lastMessageAt: true,
       adminReadAt: true,
-      user: { select: { id: true, name: true, email: true, phone: true } },
+      ...contactSelect,
       messages: { orderBy: { id: "desc" }, take: 1, select: messageSelect },
     },
   });
   const unread = await Promise.all(conversations.map((c) => countUnread(c.id, "client", c.adminReadAt)));
-  return conversations.map(({ messages, adminReadAt: _read, ...c }, i) => ({ ...c, lastMessage: messages[0] ?? null, unread: unread[i] }));
+  return conversations.map((c, i) => ({
+    id: c.id,
+    lastMessageAt: c.lastMessageAt,
+    ...describeContact(c),
+    lastMessage: c.messages[0] ?? null,
+    unread: unread[i],
+  }));
 }
 
 export async function adminUnreadTotal(): Promise<number> {
@@ -93,21 +136,55 @@ export async function adminUnreadTotal(): Promise<number> {
 export async function getAdminThread(conversationId: number, after?: number) {
   const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
-    select: { id: true, clientReadAt: true, user: { select: { id: true, name: true, email: true, phone: true } } },
+    select: { id: true, clientReadAt: true, ...contactSelect },
   });
   if (!conversation) throw new NotFoundError("Conversation introuvable");
   const messages = await messagesOf(conversationId, after);
   await prisma.conversation.update({ where: { id: conversationId }, data: { adminReadAt: new Date() } });
-  return { conversationId, user: conversation.user, messages, clientReadAt: conversation.clientReadAt };
+  return { conversationId, ...describeContact(conversation), messages, clientReadAt: conversation.clientReadAt };
 }
 
+/**
+ * Réponse de l'équipe. Conversation Messenger : le message part d'abord sur Facebook, puis il est
+ * enregistré avec son identifiant Facebook (l'écho renvoyé par le webhook est alors ignoré).
+ */
 export async function postAdminMessage(conversationId: number, authorId: number, body: string) {
-  return prisma.$transaction(async (tx) => {
-    const now = new Date();
-    const exists = await tx.conversation.findUnique({ where: { id: conversationId }, select: { id: true } });
-    if (!exists) throw new NotFoundError("Conversation introuvable");
-    // Répondre implique d'avoir lu : les messages du client passent en « lus ».
-    await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now, adminReadAt: now } });
-    return tx.chatMessage.create({ data: { conversationId, sender: "admin", authorId, body }, select: messageSelect });
+  const conversation = await prisma.conversation.findUnique({
+    where: { id: conversationId },
+    select: { id: true, channel: true, messengerPsid: true, lastInboundAt: true },
   });
+  if (!conversation) throw new NotFoundError("Conversation introuvable");
+
+  let externalId: string | null = null;
+  if (conversation.channel === "messenger") {
+    if (!messengerEnabled() || !conversation.messengerPsid) {
+      throw new HttpError(503, "La page Facebook n'est pas reliée au site : répondez depuis Meta Business Suite.");
+    }
+    if (!conversation.lastInboundAt || Date.now() - conversation.lastInboundAt.getTime() > REPLY_WINDOW_MS) {
+      throw new HttpError(409, "Plus de 24 h depuis le dernier message de ce contact : Facebook n'autorise plus de réponse depuis le site. Répondez depuis Meta Business Suite.");
+    }
+    externalId = await sendText(conversation.messengerPsid, body);
+  }
+
+  const save = () =>
+    prisma.$transaction(async (tx) => {
+      const now = new Date();
+      // Répondre implique d'avoir lu : les messages du client passent en « lus ».
+      await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now, adminReadAt: now } });
+      if (!externalId) return tx.chatMessage.create({ data: { conversationId, sender: "admin", authorId, body }, select: messageSelect });
+      // L'écho du webhook a pu arriver avant : on complète alors le message déjà enregistré.
+      return tx.chatMessage.upsert({
+        where: { externalId },
+        create: { conversationId, sender: "admin", authorId, body, externalId },
+        update: { authorId },
+        select: messageSelect,
+      });
+    });
+  try {
+    return await save();
+  } catch (err) {
+    // Écho enregistré exactement en même temps : un second passage tombe sur la branche « update ».
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002" && externalId) return save();
+    throw err;
+  }
 }

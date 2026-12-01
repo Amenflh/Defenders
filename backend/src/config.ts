@@ -74,6 +74,19 @@ export const config = {
     /** Bac à sable par défaut ; production : https://api.konnect.network/api/v2 */
     apiUrl: (process.env.KONNECT_API_URL ?? "https://api.sandbox.konnect.network/api/v2").replace(/\/+$/, ""),
   },
+  /**
+   * Page Facebook reliée à la messagerie (Messenger Platform).
+   * Sans jeton de page : les conversations Messenger sont désactivées (le webhook répond 404).
+   */
+  messenger: {
+    /** Jeton d'accès de la page (Meta for Developers → Messenger → paramètres de l'API). */
+    pageAccessToken: process.env.MESSENGER_PAGE_ACCESS_TOKEN ?? "",
+    /** Clé secrète de l'application : vérifie la signature X-Hub-Signature-256 de chaque webhook. */
+    appSecret: process.env.MESSENGER_APP_SECRET ?? "",
+    /** Jeton choisi librement, recopié dans la configuration du webhook chez Meta. */
+    verifyToken: process.env.MESSENGER_VERIFY_TOKEN ?? "",
+    graphUrl: `https://graph.facebook.com/${process.env.MESSENGER_GRAPH_VERSION ?? "v24.0"}`,
+  },
   isProduction: process.env.NODE_ENV === "production",
   smtp: {
     host: process.env.SMTP_HOST ?? "smtp.gmail.com",
