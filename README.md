@@ -328,3 +328,4 @@ cd backend && DATABASE_URL="<url directe Neon>" npm run db:migrate && DATABASE_U
 ```
 
 - **Déployer** : `npx vercel deploy --prod` dans `backend/` puis dans `frontend/`.
+- **Page Facebook (Messenger, publicités)** : voir [docs/FACEBOOK_MESSENGER.md](docs/FACEBOOK_MESSENGER.md).
