@@ -3,13 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Draft } from "@/lib/preview/draft";
-import { apiFetch } from "@/lib/session";
+import { apiFetch, teamLoginUrl } from "@/lib/session";
 
 const ENDPOINTS = { formations: "/api/admin/formations", history: "/api/admin/history", trainers: "/api/admin/trainers", cms: "/api/admin/cms", media: "/api/admin/media" } as const;
 
 async function call(path: string, method: "PATCH" | "PUT" | "DELETE", body?: unknown): Promise<string | null> {
   const res = await apiFetch(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }).catch(() => null);
-  if (res?.status === 401) redirect("/espace-equipe?next=/admin/editeur");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin/editeur"));
   if (!res) return "L'API ne répond pas.";
   if (res.ok) return null;
   const data = (await res.json().catch(() => ({}))) as { error?: string; errors?: Record<string, string[] | undefined> };

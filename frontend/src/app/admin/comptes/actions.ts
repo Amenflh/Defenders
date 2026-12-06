@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { apiFetch } from "@/lib/session";
+import { apiFetch, teamLoginUrl } from "@/lib/session";
 
 export type TeamMember = {
   id: number;
@@ -17,7 +17,7 @@ export type TeamResult = { ok: true; member?: TeamMember } | { ok: false; error:
 
 async function send(path: string, method: string, body?: unknown): Promise<TeamResult> {
   const res = await apiFetch(path, { method, body: body === undefined ? undefined : JSON.stringify(body) }).catch(() => null);
-  if (res?.status === 401) redirect("/espace-equipe?next=/admin/comptes");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin/comptes"));
   if (!res) return { ok: false, error: "Service indisponible. Réessayez dans un instant." };
   if (res.status === 204) return { ok: true };
   const data = (await res.json().catch(() => null)) as { member?: TeamMember; error?: string; errors?: Record<string, string[]> } | null;

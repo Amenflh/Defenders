@@ -289,7 +289,7 @@ function SettingsManager({ initialSettings = {} }: { initialSettings?: Record<st
               <span className="mb-2 block font-medium text-bone">Identifiant du Pixel Meta</span>
               <input data-setting="metaPixelId" inputMode="numeric" placeholder="ex. 123456789012345" value={values.metaPixelId ?? ""} onChange={(event) => { setOk(null); setValues((old) => ({ ...old, metaPixelId: event.target.value.replace(/\s/g, "") })); }} className="block w-full border border-line bg-ink-2 px-3 py-3 text-bone outline-none focus:border-gold" />
               {values.metaPixelId && !metaPixelId(values.metaPixelId) && <span role="alert" className="mt-2 block text-xs text-red-300">L&apos;identifiant ne contient que des chiffres (8 à 20).</span>}
-              <span className="mt-2 block text-xs text-mist">Events Manager › Sources de données › votre Pixel : copiez l&apos;identifiant. Le site envoie alors « PageView » à chaque page et « Lead » à chaque demande d&apos;information, inscription ou devis. Vide : aucun suivi. Les visites de l&apos;équipe connectée ne sont pas comptées. Pensez à mentionner le Pixel dans la page Cookies.</span>
+              <span className="mt-2 block text-xs text-mist">Events Manager › Sources de données › votre Pixel : copiez l&apos;identifiant. Le site envoie alors « PageView » à chaque page et « Lead » à chaque demande d&apos;information, inscription ou devis. Vide : aucun suivi. Les visites de l&apos;équipe connectée ne sont pas comptées. Les pages Cookies et Confidentialité le mentionnent alors automatiquement.</span>
             </label>
             <AdStats />
           </div>

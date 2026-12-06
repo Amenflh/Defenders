@@ -390,6 +390,12 @@ export const pagesEn: Dictionary["pages"] = {
       rightsTitle: "Your rights",
       rights: "You can request access to, correction or deletion of your data by writing to",
     },
+    /** Ajouté aux pages Cookies et Confidentialité quand un Pixel Meta est saisi dans l'admin. */
+    metaPixel: {
+      title: "Advertising measurement (Meta Pixel)",
+      body: "The site uses the Meta Pixel (Facebook, Instagram) to measure how well its ads perform: page views and form submissions (information request, registration, quote). Meta may set cookies and link this information to your Facebook or Instagram account under its own privacy policy. You can block these cookies in your browser or manage your ad preferences in your Meta account settings.",
+      necessary: "The site remembers your language, your display theme (light or dark) and, if you are logged in, your session.",
+    },
     cookies: {
       title: "Cookies",
       description: "Information about the use of cookies on the Defenders Academy website.",
@@ -407,7 +413,7 @@ export const pagesEn: Dictionary["pages"] = {
     loginMeta: "Log in",
     welcome: "Welcome",
     loginTitle: "Log in",
-    loginText: "Log in to discover our courses and sign up. Administrators access their dashboard with the same form.",
+    loginText: "Log in to follow your registrations and payments and chat with the team.",
     noAccount: "No account yet?",
     createClient: "Create a client account",
     email: "Email",
@@ -425,5 +431,18 @@ export const pagesEn: Dictionary["pages"] = {
     passwordHint: "At least 8 characters, with at least one letter and one number.",
     creating: "Creating…",
     create: "Create my account",
+    errors: {
+      missing: "Enter your email and password.",
+      invalid: "Incorrect email or password.",
+      tooMany: "Too many attempts. Try again in 15 minutes.",
+      unavailable: "Service unavailable. Please try again in a moment.",
+      mismatch: "Passwords do not match.",
+      tooManyAccounts: "Too many accounts created from this connection. Please try again later.",
+      name: "Name must be 2 to 80 characters long.",
+      email: "Invalid email address.",
+      emailTaken: "An account already exists with this email.",
+      phone: "Invalid phone number.",
+      password: "At least 8 characters, with at least one letter and one digit.",
+    },
   },
 };

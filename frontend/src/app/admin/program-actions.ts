@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { PaymentStatus, RewardState } from "@/lib/program";
-import { apiFetch } from "@/lib/session";
+import { apiFetch, teamLoginUrl } from "@/lib/session";
 
 async function adminFetch(path: string, init?: RequestInit) {
   const res = await apiFetch(path, init).catch(() => null);
-  if (res?.status === 401) redirect("/espace-equipe?next=/admin");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin"));
   return res;
 }
 

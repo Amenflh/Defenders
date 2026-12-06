@@ -2,11 +2,11 @@
 
 import { redirect } from "next/navigation";
 import type { ChatContact, ChatMessage, ConversationSummary, SendResult, ThreadResult } from "@/lib/chat";
-import { apiFetch } from "@/lib/session";
+import { apiFetch, teamLoginUrl } from "@/lib/session";
 
 async function adminFetch(path: string, init?: RequestInit) {
   const res = await apiFetch(path, init).catch(() => null);
-  if (res?.status === 401) redirect("/espace-equipe?next=/admin");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin"));
   return res;
 }
 
@@ -46,7 +46,8 @@ export type AdStatsData = {
 };
 
 /** Conversations Messenger venues des publicités, par publicité. */
-export async function getAdStatsAction(): Promise<AdStatsData | null> {
+export async function getAdStatsAction(): Promise<AdStatsData | "forbidden" | null> {
   const res = await adminFetch("/api/admin/chat/ads");
+  if (res?.status === 403) return "forbidden";
   return res?.ok ? ((await res.json()) as AdStatsData) : null;
 }

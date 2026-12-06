@@ -1,5 +1,6 @@
 import "server-only";
 import { can } from "./permissions";
+import { teamLoginPath } from "./team-login";
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { backendUrl } from "./api";
@@ -121,8 +122,15 @@ export async function getCurrentUser(): Promise<User | null | "unavailable"> {
 /** Page d'accueil selon le rôle. */
 export const homeFor = (role: Role) => (role === "client" ? "/" : "/admin");
 
-/** Page de connexion de l'équipe : adresse non publiée (aucun lien sur le site, non indexée). */
-export const TEAM_LOGIN_PATH = "/espace-equipe";
+/**
+ * Page de connexion de l'équipe : adresse non publiée (aucun lien sur le site, non indexée).
+ * En production, TEAM_LOGIN_PATH (ex. « /porte-7f3k2q ») la remplace : le dépôt étant public,
+ * /espace-equipe répond alors « introuvable » (voir proxy.ts).
+ */
+export const TEAM_LOGIN_PATH = teamLoginPath(process.env.TEAM_LOGIN_PATH);
+
+/** Adresse de connexion de l'équipe, avec la page à rouvrir après connexion. */
+export const teamLoginUrl = (next?: string) => (next ? `${TEAM_LOGIN_PATH}?next=${encodeURIComponent(next)}` : TEAM_LOGIN_PATH);
 
 /** N'accepte que des chemins internes (évite les redirections ouvertes vers un autre site). */
 export function safeNext(next: unknown): string | null {

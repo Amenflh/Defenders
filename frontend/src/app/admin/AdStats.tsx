@@ -7,7 +7,7 @@ const dateFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short
 
 /** Publicités « Envoyer un message » : combien de conversations chacune a apportées, et combien ont eu une réponse. */
 export function AdStats() {
-  const [data, setData] = useState<AdStatsData | null | undefined>(undefined);
+  const [data, setData] = useState<AdStatsData | "forbidden" | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
     getAdStatsAction().then((result) => alive && setData(result)).catch(() => alive && setData(null));
@@ -21,7 +21,8 @@ export function AdStats() {
       <h3 className="font-display text-lg uppercase text-bone">Conversations venues des publicités</h3>
       {data === undefined && <p className="mt-3 text-sm text-mist">Chargement…</p>}
       {data === null && <p role="alert" className="mt-3 text-sm text-red-300">Statistiques indisponibles. Réessayez plus tard.</p>}
-      {data && (
+      {data === "forbidden" && <p className="mt-3 text-sm text-mist">Réservé aux comptes qui ont le droit « Messages ».</p>}
+      {data && data !== "forbidden" && (
         <>
           <p className="mt-2 text-sm text-mist">
             {data.fromAds} conversation{data.fromAds === 1 ? "" : "s"} Messenger sur {data.messengerConversations} viennent d&apos;une publicité.

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { ACADEMIES, ACADEMY_NAME, MEDIA_CATEGORIES } from "@/lib/academies";
 import { blobUploads, sendViaBlob, textFields } from "../sendAdminFile";
-import { addMediaLink, refreshMedia } from "./actions";
+import { addMediaLink, refreshMedia, teamLoginUrlAction } from "./actions";
 
 /** Emplacement et académie d'un média (envoi, lien et modification). */
 export function PlacementFields({ category = "galerie", academy = "", position, disabled }: { category?: string; academy?: string; position?: number; disabled?: boolean }) {
@@ -98,7 +98,7 @@ export function MediaUploader({ formations }: { formations: { id: number; name: 
         await refreshMedia();
         router.refresh();
       } else if (xhr.status === 401) {
-        router.push("/espace-equipe?next=/admin/medias");
+        router.push(await teamLoginUrlAction("/admin/medias"));
       } else {
         setMessage({ tone: "error", text: Object.values(body?.errors ?? {})[0]?.[0] ?? body?.error ?? `Échec de l'envoi (${status}).` });
       }

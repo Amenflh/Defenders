@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/PageIntro";
 import { getDictionary } from "@/lib/i18n/server";
+import { metaPixelId } from "@/lib/meta-pixel";
 import { getContacts, getSiteSettings } from "@/lib/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,6 +14,7 @@ export default async function PrivacyPage() {
   const L = t.pages.legal;
   // Le texte personnalisé dans l'admin est rédigé en français : il n'est affiché qu'en français.
   const text = locale === "fr" && typeof settings.privacy === "string" && settings.privacy ? settings.privacy : "";
+  const pixelNotice = !!metaPixelId(settings.metaPixelId) && !/pixel/i.test(text);
   return (
     <>
       <PageIntro eyebrow={L.eyebrow} title={L.privacy.title}>
@@ -20,7 +22,8 @@ export default async function PrivacyPage() {
       </PageIntro>
       <section className="py-16 lg:py-20">
         <article className="container-site max-w-4xl space-y-8 text-sm leading-7 text-mist">
-          {text ? <p className="whitespace-pre-line">{text}</p> : (
+          {text ? <p className="whitespace-pre-line">{text}</p> : null}
+          {!text && (
             <>
               {L.privacy.sections.map(([title, body]) => (
                 <Section key={title} title={title}><p>{body}</p></Section>
@@ -30,6 +33,7 @@ export default async function PrivacyPage() {
               </Section>
             </>
           )}
+          {pixelNotice && <Section title={L.metaPixel.title}><p>{L.metaPixel.body}</p></Section>}
         </article>
       </section>
     </>
