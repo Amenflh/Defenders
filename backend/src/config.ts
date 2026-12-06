@@ -94,7 +94,32 @@ export const config = {
     appSecret: process.env.MESSENGER_APP_SECRET ?? "",
     /** Jeton choisi librement, recopié dans la configuration du webhook chez Meta. */
     verifyToken: process.env.MESSENGER_VERIFY_TOKEN ?? "",
+    /** Page à utiliser quand le jeton est celui d'un utilisateur système relié à plusieurs pages (facultatif). */
+    pageId: process.env.MESSENGER_PAGE_ID ?? "",
     graphUrl: `https://graph.facebook.com/${process.env.MESSENGER_GRAPH_VERSION ?? "v24.0"}`,
+  },
+  /**
+   * WhatsApp Business (Cloud API) : messages WhatsApp dans la même boîte que Messenger.
+   * Sans jeton ni numéro : désactivé (le webhook /api/webhooks/whatsapp répond 404).
+   */
+  whatsapp: {
+    accessToken: process.env.WHATSAPP_ACCESS_TOKEN ?? "",
+    /** « Phone number ID » (WhatsApp → API Setup), pas le numéro lui-même. */
+    phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID ?? "",
+    /** Application Meta de WhatsApp ; par défaut la même que Messenger. */
+    appSecret: process.env.WHATSAPP_APP_SECRET || process.env.MESSENGER_APP_SECRET || "",
+    verifyToken: process.env.WHATSAPP_VERIFY_TOKEN || process.env.MESSENGER_VERIFY_TOKEN || "",
+  },
+  /** Publicités Meta : Conversions API (événements envoyés par le serveur) et statistiques des campagnes. */
+  meta: {
+    /** Jeton de la Conversions API (Events Manager → Pixel → Paramètres → Générer un jeton d'accès). */
+    capiToken: process.env.META_CAPI_TOKEN ?? "",
+    /** Code « Test events » d'Events Manager, pour vérifier les envois (à retirer ensuite). */
+    capiTestCode: process.env.META_CAPI_TEST_CODE ?? "",
+    /** Compte publicitaire (« act_123… » ou les chiffres seuls). */
+    adAccountId: (process.env.META_AD_ACCOUNT_ID ?? "").replace(/^act_/, ""),
+    /** Jeton avec le droit ads_read (utilisateur système) ; par défaut celui de la page. */
+    adsToken: process.env.META_ADS_TOKEN || process.env.MESSENGER_PAGE_ACCESS_TOKEN || "",
   },
   /**
    * Secret partagé avec le frontend : authentifie l'en-tête X-Client-IP (IP du visiteur).

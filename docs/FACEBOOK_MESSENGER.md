@@ -46,7 +46,12 @@ jeton qui ne dépend de personne :
 2. **Ajouter des éléments** : la page Defenders (contrôle total) et l'application `Defenders Website`.
 3. **Générer un nouveau jeton** → application `Defenders Website`, expiration **Jamais**, autorisations
    `pages_messaging`, `pages_manage_metadata`, `pages_read_engagement`, `pages_show_list`.
-4. Utiliser ce jeton comme `MESSENGER_PAGE_ACCESS_TOKEN`.
+4. Utiliser ce jeton comme `MESSENGER_PAGE_ACCESS_TOKEN` : le site en déduit lui-même le jeton de la
+   page. Si l'utilisateur système a accès à plusieurs pages, ajouter `MESSENGER_PAGE_ID` (identifiant
+   de la page Defenders).
+5. Pour la publication des formations et les formulaires de pubs (§11, §12), ajouter aussi les
+   autorisations `pages_manage_posts` et `leads_retrieval` ; pour les statistiques (§13), `ads_read`
+   et le compte publicitaire dans **Ajouter des éléments**.
 
 ## 3. Mettre les variables dans Vercel
 
@@ -140,6 +145,89 @@ Les messages se lisent et se traitent dans **/admin › Messages**. L'administra
 accès à un membre de l'équipe : **Admin › Comptes de l'équipe** → droit **Messages** (rôle prêt à
 l'emploi « Chargé(e) clientèle » : messages, demandes, devis).
 
+## 10. Instagram Direct
+
+Les messages privés du compte Instagram de Defenders arrivent dans la même boîte (badge rose
+« Instagram »), et la réponse part sur Instagram. Aucune variable en plus.
+
+1. Le compte Instagram doit être **professionnel** et **relié à la page Facebook** (Instagram →
+   Paramètres → Compte professionnel → Page connectée).
+2. Dans l'application Meta, Messenger : ajouter le compte Instagram (**Instagram settings** / « Ajouter
+   un compte Instagram ») et accepter `instagram_basic` et `instagram_manage_messages`.
+3. **Webhooks** → objet **Instagram** → même Callback URL `https://<domaine>/webhooks/messenger`, même
+   verify token → s'abonner à `messages`, `messaging_postbacks`, `messaging_referrals`.
+4. Dans l'application Instagram : **Paramètres → Messages → Outils connectés → Autoriser l'accès aux
+   messages** (sinon Meta n'envoie rien).
+5. Revue Meta : demander `instagram_manage_messages` avec la même vidéo que pour Messenger.
+
+## 11. Formulaires des publicités (Lead Ads)
+
+Chaque formulaire instantané rempli depuis une publicité Facebook ou Instagram devient une **demande
+d'information** dans l'admin, avec le badge « Pub Facebook » (campagne et publicité au survol). L'équipe
+reçoit l'e-mail habituel ; le prospect reçoit l'accusé de réception s'il a donné son e-mail.
+
+1. Autorisation `leads_retrieval` (et `pages_manage_metadata`) sur le jeton de la page.
+2. **Webhooks** → objet **Page** → s'abonner aussi au champ **`leadgen`**.
+3. business.facebook.com → **Paramètres → Intégrations → Accès aux prospects** : autoriser
+   l'application `Defenders Website` (sinon Meta refuse la lecture des réponses).
+4. Test : **developers.facebook.com/tools/lead-ads-testing** → choisir la page et un formulaire →
+   « Créer un prospect » → il apparaît dans Admin › Demandes d'information.
+
+Questions reconnues : prénom, nom, nom complet, e-mail, téléphone, ville. Les autres questions sont
+recopiées dans le message de la demande.
+
+## 12. Publier une formation sur la page
+
+**Admin › Formations** → bouton **Facebook** sur une formation publiée : un post part sur la page avec le
+lien de sa fiche (Facebook affiche l'image et le titre de la page). Texte libre, ou par défaut : nom,
+accroche et lien. Autorisation `pages_manage_posts` requise (revue Meta).
+
+## 13. Conversions API
+
+Le serveur envoie lui-même « Lead » (demande d'information, inscription, devis) et
+« CompleteRegistration » (création de compte) à Meta, avec le même identifiant d'événement que le Pixel :
+Meta ne compte qu'une fois, et les visiteurs dont le navigateur bloque le Pixel (bloqueurs de pubs,
+iPhone) sont quand même comptés. E-mail, téléphone, nom et ville partent hachés (SHA-256).
+
+1. **Events Manager** → votre Pixel → **Paramètres** → **Conversions API** → **Générer un jeton
+   d'accès**.
+2. Vercel `defenders-api` : `META_CAPI_TOKEN` = ce jeton. Le Pixel doit être renseigné dans l'admin
+   (§8). Redéployer.
+3. Vérification : **Test events** → copier le code (ex. `TEST12345`) → `META_CAPI_TEST_CODE` dans
+   Vercel → redéployer → envoyer une demande depuis le site : l'événement « Lead » apparaît avec la
+   source « Serveur ». **Retirer ensuite `META_CAPI_TEST_CODE`** et redéployer.
+
+## 14. Statistiques des campagnes dans l'admin
+
+Admin › Paramètres › **Meta & publicités** → « Campagnes publicitaires » : dépense, clics, prospects,
+conversations Messenger et coût par résultat, sur 7, 30 ou 90 jours (lecture seule).
+
+1. Identifiant du compte publicitaire : Ads Manager, en haut à gauche (`act_123…` ou les chiffres).
+2. Vercel `defenders-api` : `META_AD_ACCOUNT_ID`. Le jeton : `META_ADS_TOKEN` (utilisateur système avec
+   `ads_read` et le compte publicitaire en élément), sinon le jeton de la page s'il a ces droits.
+
+## 15. WhatsApp Business
+
+Les messages WhatsApp arrivent dans la même boîte (badge vert « WhatsApp »), la réponse part sur
+WhatsApp. **Attention : un numéro relié à l'API ne peut plus être utilisé dans l'application WhatsApp
+Business du téléphone** (sauf « coexistence » si Meta la propose pour ce numéro) — prendre un numéro
+dédié si besoin.
+
+1. Application Meta (de préférence une **deuxième application**, use case « Tisser des liens avec votre
+   clientèle via WhatsApp ») → portefeuille business Defenders (vérifié).
+2. **WhatsApp → API Setup** → **Add phone number** → nom affiché « Defenders », vérification du numéro
+   par SMS → noter le **Phone number ID**.
+3. Jeton permanent : utilisateur système (§2) avec l'application WhatsApp et le compte WhatsApp en
+   éléments, autorisations `whatsapp_business_messaging`, `whatsapp_business_management`.
+4. Vercel `defenders-api` : `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, et si c'est une autre
+   application que Messenger : `WHATSAPP_APP_SECRET` (son App Secret). `WHATSAPP_VERIFY_TOKEN` est
+   facultatif (sinon celui de Messenger). Redéployer.
+5. **WhatsApp → Configuration → Webhook** : `https://<domaine>/webhooks/whatsapp`, même verify token →
+   **Verify and save** → champ **messages** → **Subscribe**.
+6. Paiement : WhatsApp → moyen de paiement dans le portefeuille business (voir la tarification Meta).
+
+Comme sur Messenger : réponse libre seulement dans les 24 h qui suivent le dernier message du client.
+
 ## Règles Meta à connaître
 
 - **Nom de domaine** : si le site passe sur son propre domaine, mettre à jour la **Callback URL** du
@@ -155,6 +243,9 @@ l'emploi « Chargé(e) clientèle » : messages, demandes, devis).
 - Le webhook ne reçoit que la page abonnée à l'étape 4.
 
 ## Dépannage
+
+L'état de chaque liaison (relié / non relié, variable manquante) s'affiche dans **Admin › Paramètres ›
+Meta & publicités › Liaisons avec Meta**.
 
 | Symptôme | Cause probable | Solution |
 | --- | --- | --- |

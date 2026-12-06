@@ -393,7 +393,7 @@ export const pagesEn: Dictionary["pages"] = {
     /** Ajouté aux pages Cookies et Confidentialité quand un Pixel Meta est saisi dans l'admin. */
     metaPixel: {
       title: "Advertising measurement (Meta Pixel)",
-      body: "The site uses the Meta Pixel (Facebook, Instagram) to measure how well its ads perform: page views and form submissions (information request, registration, quote). Meta may set cookies and link this information to your Facebook or Instagram account under its own privacy policy. You can block these cookies in your browser or manage your ad preferences in your Meta account settings.",
+      body: "The site uses the Meta Pixel (Facebook, Instagram) to measure how well its ads perform: page views and form submissions (information request, registration, quote). When you submit a form, the site may also send your email, phone, name and city directly to Meta in encrypted (hashed) form, only to measure these requests. Meta may set cookies and link this information to your Facebook or Instagram account under its own privacy policy. You can block these cookies in your browser or manage your ad preferences in your Meta account settings.",
       necessary: "The site remembers your language, your display theme (light or dark) and, if you are logged in, your session.",
     },
     cookies: {

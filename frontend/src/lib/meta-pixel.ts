@@ -13,9 +13,14 @@ declare global {
   }
 }
 
-/** Événement standard Meta (Lead, Contact…) ; sans effet si le Pixel n'est pas chargé. */
-export function trackMeta(event: string, params?: Record<string, unknown>) {
-  if (typeof window !== "undefined" && window.fbq) window.fbq("track", event, params ?? {});
+/**
+ * Événement standard Meta (Lead, Contact…) ; sans effet si le Pixel n'est pas chargé.
+ * `eventId` : le même que celui envoyé par le serveur (Conversions API), Meta ne compte alors qu'un événement.
+ */
+export function trackMeta(event: string, params?: Record<string, unknown>, eventId?: string) {
+  if (typeof window === "undefined" || !window.fbq) return;
+  if (eventId) window.fbq("track", event, params ?? {}, { eventID: eventId });
+  else window.fbq("track", event, params ?? {});
 }
 
 /** Charge le script du Pixel une seule fois (équivalent du code de base fourni par Meta). */

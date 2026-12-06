@@ -28,8 +28,17 @@ function replyLeft(until: string | null | undefined, now: number): string | null
   return hours >= 1 ? `${hours} h` : `${Math.max(1, Math.round(ms / 60_000))} min`;
 }
 
-function MessengerBadge() {
-  return <span className="shrink-0 rounded-sm border border-[#0a7cff]/60 px-1 text-[9px] font-bold uppercase tracking-wider text-[#5aa7ff]">Messenger</span>;
+const CHANNELS = {
+  messenger: { label: "Messenger", where: "Page Facebook", badge: "border-[#0a7cff]/60 text-[#5aa7ff]" },
+  instagram: { label: "Instagram", where: "Instagram Direct", badge: "border-[#e1306c]/60 text-[#f472b6]" },
+  whatsapp: { label: "WhatsApp", where: "WhatsApp", badge: "border-[#1fa855]/60 text-[#4ade80]" },
+} as const;
+type MetaChannel = keyof typeof CHANNELS;
+const isMetaChannel = (channel: string | undefined): channel is MetaChannel => !!channel && channel in CHANNELS;
+
+function ChannelBadge({ channel }: { channel: MetaChannel }) {
+  const { label, badge } = CHANNELS[channel];
+  return <span className={`shrink-0 rounded-sm border px-1 text-[9px] font-bold uppercase tracking-wider ${badge}`}>{label}</span>;
 }
 
 const initials = (name: string) => name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase() || "?";
@@ -81,7 +90,9 @@ export function ChatInbox({ onUnreadChange }: { onUnreadChange?: (unread: number
   const visible = (conversations ?? []).filter((c) => !q || `${c.user.name} ${c.user.email} ${c.user.phone}`.toLowerCase().includes(q));
   const totalUnread = (conversations ?? []).reduce((n, c) => n + c.unread, 0);
   const wa = selected?.user.phone ? whatsappHref(selected.user.phone) : null;
-  const isMessenger = selected?.channel === "messenger";
+  const metaChannel = isMetaChannel(selected?.channel) ? selected.channel : null;
+  const isMessenger = metaChannel !== null;
+  const channelInfo = metaChannel ? CHANNELS[metaChannel] : null;
   const timeLeft = isMessenger ? replyLeft(selected?.messenger?.replyUntil, now) : null;
 
   return (
@@ -131,7 +142,7 @@ export function ChatInbox({ onUnreadChange }: { onUnreadChange?: (unread: number
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className={`truncate text-sm ${c.unread ? "font-semibold text-bone" : "text-bone/90"}`}>{c.user.name}</span>
-                        {c.channel === "messenger" && <MessengerBadge />}
+                        {isMetaChannel(c.channel) && <ChannelBadge channel={c.channel} />}
                       </span>
                       <span className="shrink-0 text-[0.65rem] text-mist">{when(c.lastMessageAt)}</span>
                     </span>
@@ -164,13 +175,15 @@ export function ChatInbox({ onUnreadChange }: { onUnreadChange?: (unread: number
                   <div className="min-w-0">
                     <p className="flex items-center gap-2 truncate text-sm font-semibold text-bone">
                       {selected.user.name}
-                      {isMessenger && <MessengerBadge />}
+                      {metaChannel && <ChannelBadge channel={metaChannel} />}
                     </p>
                     {isMessenger ? (
                       <p className="truncate text-xs text-mist">
                         {selected.messenger?.sourceAdTitle || selected.messenger?.sourceAdId
                           ? `Publicité : ${selected.messenger.sourceAdTitle ?? `n° ${selected.messenger.sourceAdId}`}`
-                          : "Page Facebook"}
+                          : metaChannel === "whatsapp" && selected.user.phone
+                            ? selected.user.phone
+                            : channelInfo?.where}
                       </p>
                     ) : (
                       <p className="truncate text-xs text-mist">{selected.user.email}{selected.user.phone ? ` · ${selected.user.phone}` : ""}</p>
@@ -181,14 +194,14 @@ export function ChatInbox({ onUnreadChange }: { onUnreadChange?: (unread: number
                   {wa && <a href={wa} target="_blank" rel="noreferrer" className="border border-[#1fa855]/60 px-3 py-1.5 text-xs uppercase tracking-wider text-[#4ade80] hover:bg-[#1fa855]/10">WhatsApp</a>}
                   {selected.user.phone && <a href={`tel:${selected.user.phone.replace(/[^+\d]/g, "")}`} className="border border-line px-3 py-1.5 text-xs uppercase tracking-wider text-mist hover:border-gold hover:text-gold">Appeler</a>}
                   {selected.user.email && <a href={`mailto:${selected.user.email}`} className="border border-line px-3 py-1.5 text-xs uppercase tracking-wider text-mist hover:border-gold hover:text-gold">E-mail</a>}
-                  {isMessenger && <a href={BUSINESS_SUITE_INBOX} target="_blank" rel="noreferrer" className="border border-[#0a7cff]/60 px-3 py-1.5 text-xs uppercase tracking-wider text-[#5aa7ff] hover:bg-[#0a7cff]/10">Business Suite</a>}
+                  {isMessenger && metaChannel !== "whatsapp" && <a href={BUSINESS_SUITE_INBOX} target="_blank" rel="noreferrer" className="border border-[#0a7cff]/60 px-3 py-1.5 text-xs uppercase tracking-wider text-[#5aa7ff] hover:bg-[#0a7cff]/10">Business Suite</a>}
                 </div>
               </header>
               {isMessenger && (
                 <p role="note" className={`border-b border-line px-4 py-2 text-xs ${timeLeft ? "text-mist" : "text-amber-300"}`}>
                   {timeLeft
-                    ? `Réponse envoyée sur Messenger · encore ${timeLeft} pour répondre (Facebook limite les réponses à 24 h après le dernier message du contact).`
-                    : "Plus de 24 h depuis le dernier message de ce contact : Facebook n'autorise plus la réponse depuis le site. Répondez depuis Business Suite."}
+                    ? `Réponse envoyée sur ${channelInfo?.label} · encore ${timeLeft} pour répondre (Meta limite les réponses à 24 h après le dernier message du contact).`
+                    : `Plus de 24 h depuis le dernier message de ce contact : ${channelInfo?.label} n'autorise plus la réponse depuis le site. Répondez depuis ${metaChannel === "whatsapp" ? "l'application WhatsApp Business" : "Business Suite"}.`}
                 </p>
               )}
               <ChatThread key={selected.id} load={load} send={send} viewer="admin" autoFocus onActivity={refresh} className="flex-1" placeholder={`Répondre à ${selected.user.name.split(" ")[0]}…`} />

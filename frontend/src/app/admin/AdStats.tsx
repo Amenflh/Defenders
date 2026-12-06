@@ -25,7 +25,7 @@ export function AdStats() {
       {data && data !== "forbidden" && (
         <>
           <p className="mt-2 text-sm text-mist">
-            {data.fromAds} conversation{data.fromAds === 1 ? "" : "s"} Messenger sur {data.messengerConversations} viennent d&apos;une publicité.
+            {data.fromAds} conversation{data.fromAds === 1 ? "" : "s"} Messenger, Instagram ou WhatsApp sur {data.messengerConversations} viennent d&apos;une publicité.
           </p>
           {data.ads.length === 0 ? (
             <p className="mt-3 text-sm text-mist">Aucune pour l&apos;instant. Elles apparaissent ici dès qu&apos;un client clique sur « Envoyer un message » dans une publicité de la page.</p>

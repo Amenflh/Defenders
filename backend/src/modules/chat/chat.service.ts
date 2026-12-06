@@ -2,6 +2,8 @@ import { Prisma, type ChatChannel, type ChatSender } from "../../generated/prism
 import { HttpError, NotFoundError } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 import { messengerEnabled, REPLY_WINDOW_MS, sendText } from "../messenger/messenger.graph.js";
+import { sendWhatsappText, whatsappEnabled } from "../whatsapp/whatsapp.graph.js";
+import { CHANNEL_LABEL } from "../meta/inbox.js";
 
 /** Nombre maximum de messages renvoyés par requête (historique le plus récent). */
 const PAGE = 200;
@@ -67,6 +69,7 @@ export async function postClientMessage(userId: number, body: string) {
 /** Champs d'une conversation nécessaires pour décrire l'interlocuteur (compte du site ou contact Messenger). */
 const contactSelect = {
   channel: true,
+  messengerPsid: true,
   contactName: true,
   sourceAdId: true,
   sourceAdTitle: true,
@@ -76,6 +79,7 @@ const contactSelect = {
 
 type ContactRow = {
   channel: ChatChannel;
+  messengerPsid: string | null;
   contactName: string;
   sourceAdId: string | null;
   sourceAdTitle: string | null;
@@ -84,13 +88,17 @@ type ContactRow = {
 };
 
 /**
- * Interlocuteur au même format pour les deux canaux. Pour Messenger : origine publicitaire éventuelle
- * et date limite de réponse (24 h après le dernier message du contact, règle de Facebook).
+ * Interlocuteur au même format pour tous les canaux. Canaux Meta : origine publicitaire éventuelle
+ * et date limite de réponse (24 h après le dernier message du contact, règle de Meta).
+ * Le champ s'appelle encore `messenger` (format attendu par le frontend).
  */
-function describeContact(row: ContactRow) {
-  const user = row.user ?? { id: null, name: row.contactName || "Contact Messenger", email: "", phone: "" };
+function describeContact({ messengerPsid: contactId, ...row }: ContactRow) {
+  const fallbackName = row.channel === "site" ? "Client" : `Contact ${CHANNEL_LABEL[row.channel]}`;
+  const phone = row.channel === "whatsapp" && contactId ? `+${contactId}` : "";
+  const user = row.user ?? { id: null, name: row.contactName || fallbackName, email: "", phone };
+  // Canaux Meta (Messenger, Instagram, WhatsApp) : publicité d'origine et date limite de réponse.
   const messenger =
-    row.channel === "messenger"
+    row.channel !== "site"
       ? {
           sourceAdId: row.sourceAdId,
           sourceAdTitle: row.sourceAdTitle,
@@ -137,13 +145,13 @@ export async function adStats() {
              MIN(c.created_at) AS "firstAt",
              MAX(c.last_message_at) AS "lastAt"
       FROM conversations c
-      WHERE c.channel = 'messenger' AND c.source_ad_id IS NOT NULL
+      WHERE c.channel <> 'site' AND c.source_ad_id IS NOT NULL
       GROUP BY c.source_ad_id
       ORDER BY conversations DESC, "lastAt" DESC
       LIMIT 100`,
     prisma.$queryRaw<{ messenger: bigint; fromAds: bigint }[]>`
       SELECT COUNT(*)::bigint AS messenger, COUNT(c.source_ad_id)::bigint AS "fromAds"
-      FROM conversations c WHERE c.channel = 'messenger'`,
+      FROM conversations c WHERE c.channel <> 'site'`,
   ]);
   return {
     messengerConversations: Number(totals[0]?.messenger ?? 0),
@@ -185,14 +193,17 @@ export async function postAdminMessage(conversationId: number, authorId: number,
   if (!conversation) throw new NotFoundError("Conversation introuvable");
 
   let externalId: string | null = null;
-  if (conversation.channel === "messenger") {
-    if (!messengerEnabled() || !conversation.messengerPsid) {
-      throw new HttpError(503, "La page Facebook n'est pas reliée au site : répondez depuis Meta Business Suite.");
+  if (conversation.channel !== "site") {
+    const channel = conversation.channel;
+    const connected = channel === "whatsapp" ? whatsappEnabled() : messengerEnabled();
+    const elsewhere = channel === "whatsapp" ? "l'application WhatsApp Business" : "Meta Business Suite";
+    if (!connected || !conversation.messengerPsid) {
+      throw new HttpError(503, `${CHANNEL_LABEL[channel]} n'est pas relié au site : répondez depuis ${elsewhere}.`);
     }
     if (!conversation.lastInboundAt || Date.now() - conversation.lastInboundAt.getTime() > REPLY_WINDOW_MS) {
-      throw new HttpError(409, "Plus de 24 h depuis le dernier message de ce contact : Facebook n'autorise plus de réponse depuis le site. Répondez depuis Meta Business Suite.");
+      throw new HttpError(409, `Plus de 24 h depuis le dernier message de ce contact : ${CHANNEL_LABEL[channel]} n'autorise plus de réponse depuis le site. Répondez depuis ${elsewhere}.`);
     }
-    externalId = await sendText(conversation.messengerPsid, body);
+    externalId = channel === "whatsapp" ? await sendWhatsappText(conversation.messengerPsid, body) : await sendText(conversation.messengerPsid, body, channel);
   }
 
   const save = () =>

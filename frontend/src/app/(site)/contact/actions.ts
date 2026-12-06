@@ -1,5 +1,6 @@
 "use server";
 
+import { metaContext } from "@/lib/meta-context";
 import { cookies } from "next/headers";
 import { REFERRAL_COOKIE } from "@/lib/program";
 import { apiFetch } from "@/lib/session";
@@ -25,6 +26,8 @@ export type ContactState = {
   values?: Record<string, string | string[]>;
   /** Incrémenté à chaque envoi pour réinitialiser le formulaire. */
   attempt: number;
+  /** Identifiant de l'événement « Lead » (Pixel et Conversions API). */
+  metaEventId?: string;
 };
 
 export async function submitContact(prev: ContactState, formData: FormData): Promise<ContactState> {
@@ -67,6 +70,7 @@ export async function submitContact(prev: ContactState, formData: FormData): Pro
     attachment: attachmentPayload,
     // Lien de parrainage suivi dans les 30 derniers jours (code vérifié par l'API, ignoré s'il est invalide).
     referralCode: (await cookies()).get(REFERRAL_COOKIE)?.value || undefined,
+    meta: await metaContext("/contact"),
   };
 
   const values = {
@@ -93,6 +97,7 @@ export async function submitContact(prev: ContactState, formData: FormData): Pro
       const isInquiry = payload.profile === "demande-info";
       return {
         status: "success",
+        metaEventId: payload.meta.eventId,
         message: data?.emailSent
           ? `Merci ${payload.firstName} ! Votre message a bien été transmis à notre équipe, qui vous recontactera très rapidement.`
           : isInquiry

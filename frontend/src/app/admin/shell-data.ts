@@ -17,6 +17,9 @@ export type AdminContact = {
   availability: string;
   message: string;
   status: string;
+  /** « facebook » : formulaire instantané d'une publicité (Lead Ads). */
+  source?: string;
+  sourceAd?: string | null;
 };
 
 /** Lecture admin partagée entre le cadre (compteurs, notifications) et le tableau de bord : un seul appel par requête. */

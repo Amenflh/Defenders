@@ -163,7 +163,11 @@ export function renderConfirmationEmail({ registration: r, formationNames }: Reg
  * Envoie la notification à l'équipe (CONTACT_TO) et l'accusé de réception au candidat.
  * Les deux envois sont indépendants : l'échec de l'un n'empêche pas l'autre.
  */
-export async function sendRegistrationEmails(registration: RegistrationDto, attachment?: Attachment): Promise<void> {
+export async function sendRegistrationEmails(
+  registration: RegistrationDto,
+  attachment?: Attachment,
+  options: { confirmation?: boolean } = {},
+): Promise<void> {
   if (!config.smtp.user || !config.smtp.pass) {
     console.warn("[e-mail] SMTP non configuré : demande enregistrée, aucun e-mail envoyé");
     return;
@@ -188,7 +192,7 @@ export async function sendRegistrationEmails(registration: RegistrationDto, atta
     config.smtp.contactTo
       ? sendMail({
           to: config.smtp.contactTo,
-          replyTo: registration.email,
+          ...(registration.email ? { replyTo: registration.email } : {}),
           ...admin,
           attachments: [
             ...logoAttachment(),
@@ -196,7 +200,9 @@ export async function sendRegistrationEmails(registration: RegistrationDto, atta
           ],
         })
       : Promise.reject(new Error("CONTACT_TO non défini")),
-    sendMail({ to: registration.email, replyTo: config.smtp.contactTo || brand.email, ...confirmation, attachments: logoAttachment() }),
+    options.confirmation === false
+      ? Promise.resolve()
+      : sendMail({ to: registration.email, replyTo: config.smtp.contactTo || brand.email, ...confirmation, attachments: logoAttachment() }),
   ]);
 
   const [toTeam, toCandidate] = results;

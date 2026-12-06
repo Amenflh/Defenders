@@ -1,54 +1,62 @@
 import { config } from "../../config.js";
 import { HttpError } from "../../lib/errors.js";
+import { GraphError, graphRequest, pageAccess } from "../meta/graph.js";
 
 /**
- * Appels à l'API Graph de Meta pour la page Facebook (envoi de messages, profil d'un contact).
+ * Messages de la page Facebook (Messenger) et du compte Instagram relié à la page (Instagram Direct) :
+ * envoi et profil du contact, avec le jeton de la page.
  * Doc : https://developers.facebook.com/docs/messenger-platform
  */
 
 export const messengerEnabled = () => Boolean(config.messenger.pageAccessToken);
 
-/** Facebook n'autorise une réponse « standard » que dans les 24 h qui suivent le dernier message du contact. */
+/** Meta n'autorise une réponse « standard » que dans les 24 h qui suivent le dernier message du contact. */
 export const REPLY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-type GraphError = { error?: { message?: string; code?: number; error_subcode?: number } };
+export type PageChannel = "messenger" | "instagram";
 
-async function graph<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const url = new URL(`${config.messenger.graphUrl}${path}`);
-  url.searchParams.set("access_token", config.messenger.pageAccessToken);
-  const res = await fetch(url, {
-    ...init,
-    signal: AbortSignal.timeout(10_000),
-    headers: { "Content-Type": "application/json", ...init.headers },
-  });
-  const data = (await res.json().catch(() => ({}))) as T & GraphError;
-  if (!res.ok || data.error) {
-    const { message = `HTTP ${res.status}`, code, error_subcode: subcode } = data.error ?? {};
-    console.error("[messenger] erreur Graph", { path: path.split("?")[0], code, subcode, message });
-    // 10 / 2018278 : hors de la fenêtre de 24 h ; 551 : le contact n'est pas joignable.
-    if (code === 10 || subcode === 2018278) {
-      throw new HttpError(409, "Facebook refuse la réponse : plus de 24 h depuis le dernier message de ce contact. Répondez depuis Meta Business Suite.");
+const LABEL: Record<PageChannel, string> = { messenger: "Messenger", instagram: "Instagram" };
+
+/** Erreur Graph → message clair pour l'équipe (jamais le détail technique de Meta). */
+function replyError(err: unknown, channel: PageChannel): never {
+  if (err instanceof GraphError) {
+    // 10 / 2018278 / 2534022 : hors de la fenêtre de 24 h ; 551 : le contact n'est pas joignable.
+    if (err.code === 10 || err.subcode === 2018278 || err.subcode === 2534022) {
+      throw new HttpError(409, `${LABEL[channel]} refuse la réponse : plus de 24 h depuis le dernier message de ce contact. Répondez depuis Meta Business Suite.`);
     }
-    if (code === 551) throw new HttpError(409, "Ce contact n'est plus joignable sur Messenger.");
-    throw new HttpError(502, "Facebook a refusé l'envoi du message. Réessayez ou répondez depuis Meta Business Suite.");
+    if (err.code === 551) throw new HttpError(409, `Ce contact n'est plus joignable sur ${LABEL[channel]}.`);
   }
-  return data;
+  throw new HttpError(502, `${LABEL[channel]} a refusé l'envoi du message. Réessayez ou répondez depuis Meta Business Suite.`);
 }
 
-/** Envoie un texte au contact (PSID) et renvoie l'identifiant du message chez Facebook (mid). */
-export async function sendText(psid: string, text: string): Promise<string> {
-  const data = await graph<{ message_id: string }>("/me/messages", {
-    method: "POST",
-    body: JSON.stringify({ recipient: { id: psid }, messaging_type: "RESPONSE", message: { text } }),
-  });
-  return data.message_id;
-}
-
-/** Nom du contact (profil public pour la page) ; chaîne vide si Facebook ne le donne pas. */
-export async function fetchContactName(psid: string): Promise<string> {
+/** Envoie un texte au contact (PSID ou IGSID) et renvoie l'identifiant du message chez Meta (mid). */
+export async function sendText(contactId: string, text: string, channel: PageChannel = "messenger"): Promise<string> {
+  const { token } = await pageAccess();
+  const message =
+    channel === "messenger"
+      ? { recipient: { id: contactId }, messaging_type: "RESPONSE", message: { text } }
+      : { recipient: { id: contactId }, message: { text } };
   try {
-    const data = await graph<{ name?: string; first_name?: string; last_name?: string }>(`/${encodeURIComponent(psid)}?fields=name,first_name,last_name`);
-    return (data.name ?? [data.first_name, data.last_name].filter(Boolean).join(" ")).trim();
+    const data = await graphRequest<{ message_id: string }>("/me/messages", token, { method: "POST", body: JSON.stringify(message) }, channel);
+    return data.message_id;
+  } catch (err) {
+    replyError(err, channel);
+  }
+}
+
+/** Nom du contact (profil public pour la page) ; chaîne vide si Meta ne le donne pas. */
+export async function fetchContactName(contactId: string, channel: PageChannel = "messenger"): Promise<string> {
+  try {
+    const { token } = await pageAccess();
+    const fields = channel === "instagram" ? "name,username" : "name,first_name,last_name";
+    const data = await graphRequest<{ name?: string; first_name?: string; last_name?: string; username?: string }>(
+      `/${encodeURIComponent(contactId)}?fields=${fields}`,
+      token,
+      {},
+      channel,
+    );
+    const name = (data.name ?? [data.first_name, data.last_name].filter(Boolean).join(" ")).trim();
+    return name || (data.username ? `@${data.username}` : "");
   } catch {
     return "";
   }

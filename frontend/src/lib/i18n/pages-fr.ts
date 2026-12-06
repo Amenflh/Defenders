@@ -392,7 +392,7 @@ export const pagesFr = {
     /** Ajouté aux pages Cookies et Confidentialité quand un Pixel Meta est saisi dans l'admin. */
     metaPixel: {
       title: "Mesure des publicités (Meta Pixel)",
-      body: "Le site utilise le Pixel de Meta (Facebook, Instagram) pour mesurer l'efficacité de ses publicités : pages vues et envoi d'un formulaire (demande d'information, inscription, devis). Meta peut déposer des cookies et associer ces informations à votre compte Facebook ou Instagram selon sa propre politique de confidentialité. Vous pouvez bloquer ces cookies depuis votre navigateur ou gérer vos préférences publicitaires dans les paramètres de votre compte Meta.",
+      body: "Le site utilise le Pixel de Meta (Facebook, Instagram) pour mesurer l'efficacité de ses publicités : pages vues et envoi d'un formulaire (demande d'information, inscription, devis). Lors de l'envoi d'un formulaire, le site peut aussi transmettre directement à Meta votre e-mail, téléphone, nom et ville sous forme chiffrée (hachage), uniquement pour mesurer ces demandes. Meta peut déposer des cookies et associer ces informations à votre compte Facebook ou Instagram selon sa propre politique de confidentialité. Vous pouvez bloquer ces cookies depuis votre navigateur ou gérer vos préférences publicitaires dans les paramètres de votre compte Meta.",
       necessary: "Le site mémorise votre langue, votre thème d'affichage (clair ou sombre) et, si vous êtes connecté, votre session.",
     },
     cookies: {

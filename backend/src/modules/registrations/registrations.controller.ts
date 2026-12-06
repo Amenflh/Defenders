@@ -4,6 +4,7 @@ import type { createRegistrationSchema, idParamsSchema, listQuerySchema, updateS
 import { sendRegistrationEmails } from "./registrations.emails.js";
 import * as service from "./registrations.service.js";
 import { runInBackground } from "../../lib/background.js";
+import { trackConversion } from "../meta/capi.js";
 
 /** Champ piège anti-spam : un humain ne le remplit jamais → réponse « OK » sans rien enregistrer. */
 export const honeypot: RequestHandler = (req, res, next) => {
@@ -24,6 +25,7 @@ export const create: RequestHandler = async (req, res) => {
   runInBackground(sendRegistrationEmails(registration, input.attachment).catch((err) =>
     console.error(`[contact] e-mails non envoyés pour ${registration.id}`, err),
   ));
+  trackConversion("Lead", registration, req, { content_name: registration.profile === "demande-info" ? "Demande d'information" : "Inscription" });
   res.status(201).json({ ok: true, id: registration.id });
 };
 

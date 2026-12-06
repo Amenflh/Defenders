@@ -22,6 +22,8 @@ const sample: RegistrationEmailData = {
     availability: "intensif",
     message: "Bonjour,\nje viens d'obtenir ma licence STAPS et je souhaite me spécialiser.\nQuelles sont les prochaines dates ?",
     status: "nouveau",
+    source: "site",
+    sourceAd: null,
   },
   formationNames: ["Pilates", "Personal Training"],
   attachment: { filename: "CV-Sami-Ben-Ali.pdf", size: 248_000 },

@@ -22,6 +22,8 @@ import { cmsUploadsStatic, uploadRoutes } from "./modules/uploads/upload.routes.
 import { adminChatRoutes, myChatRoutes } from "./modules/chat/chat.routes.js";
 import { adminTeamRoutes } from "./modules/team/team.routes.js";
 import { messengerWebhookRoutes } from "./modules/messenger/messenger.routes.js";
+import { whatsappWebhookRoutes } from "./modules/whatsapp/whatsapp.routes.js";
+import { adminMetaRoutes } from "./modules/meta/meta.routes.js";
 import { adminPaymentsRoutes, myPaymentsRoutes, paymentsPublicRoutes } from "./modules/payments/payments.routes.js";
 import { adminReferralRoutes, myReferralRoutes, referralsPublicRoutes } from "./modules/referrals/referrals.routes.js";
 import { adminResourceRoutes, myResourceRoutes } from "./modules/resources/resources.routes.js";
@@ -40,6 +42,7 @@ export function createApp() {
   app.use("/uploads", cmsUploadsStatic);
   // Webhook de la page Facebook : AVANT express.json, la signature se vérifie sur le corps brut.
   app.use("/api/webhooks/messenger", messengerWebhookRoutes);
+  app.use("/api/webhooks/whatsapp", whatsappWebhookRoutes);
   // Seul le formulaire d'inscription accepte un corps volumineux (pièce jointe de 3 Mo en base64).
   app.use("/api/contact", express.json({ limit: "7mb" }));
   // Contenus de l'admin (fiches de formation en trois langues, textes du site) : plus volumineux.
@@ -78,6 +81,7 @@ export function createApp() {
   app.use("/api/content", cmsPublicRoutes);
   app.use("/api/admin/uploads", uploadRoutes);
   app.use("/api/admin/team", adminTeamRoutes);
+  app.use("/api/admin/meta", adminMetaRoutes);
   app.use("/api/admin", cmsAdminRoutes);
 
   app.use(notFoundHandler);

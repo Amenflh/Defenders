@@ -1,5 +1,14 @@
 import { config } from "../../config.js";
+import type { ChatChannel } from "../../generated/prisma/client.js";
 import { brand, button, callout, esc, escMultiline, heading, layout, logoAttachment, paragraph, sendMail } from "../../lib/email.js";
+
+const CHANNEL_TEXT: Record<ChatChannel, string> = {
+  site: "le site",
+  messenger: "la page Facebook (Messenger)",
+  instagram: "Instagram (Direct)",
+  whatsapp: "WhatsApp",
+};
+const CHANNEL_NAME: Record<ChatChannel, string> = { site: "Site", messenger: "Messenger", instagram: "Instagram", whatsapp: "WhatsApp" };
 
 /**
  * Prévient l'équipe qu'un client a écrit dans la discussion.
@@ -8,7 +17,7 @@ import { brand, button, callout, esc, escMultiline, heading, layout, logoAttachm
 export async function notifyTeamOfMessage(
   client: { name: string; email?: string },
   body: string,
-  channel: "site" | "messenger" = "site",
+  channel: ChatChannel = "site",
 ): Promise<void> {
   if (!config.smtp.contactTo) return;
   const preview = body.length > 600 ? `${body.slice(0, 600)}…` : body;
@@ -18,8 +27,8 @@ export async function notifyTeamOfMessage(
     content: `
       ${heading("Nouveau message", esc(client.name))}
       ${paragraph(
-        channel === "messenger"
-          ? `${esc(client.name)} vous a écrit sur la page Facebook (Messenger) :`
+        channel !== "site"
+          ? `${esc(client.name)} vous a écrit sur ${CHANNEL_TEXT[channel]} :`
           : `${esc(client.name)} (${esc(client.email ?? "")}) vous a écrit depuis son espace client :`,
       )}
       ${callout(escMultiline(preview))}
@@ -29,7 +38,7 @@ export async function notifyTeamOfMessage(
   await sendMail({
     to: config.smtp.contactTo,
     ...(client.email ? { replyTo: client.email } : {}),
-    subject: `💬 ${channel === "messenger" ? "Messenger · " : ""}Nouveau message de ${client.name} — ${brand.name}`,
+    subject: `💬 ${channel !== "site" ? `${CHANNEL_NAME[channel]} · ` : ""}Nouveau message de ${client.name} — ${brand.name}`,
     html,
     attachments: logoAttachment(),
   });
