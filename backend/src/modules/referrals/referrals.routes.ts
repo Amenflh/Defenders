@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../../lib/errors.js";
-import { requireAdmin, requireAuth } from "../../middlewares/auth.js";
+import { requirePermission, requireAuth } from "../../middlewares/auth.js";
 import { validate } from "../../middlewares/validate.js";
 import * as service from "./referrals.service.js";
 
@@ -20,7 +20,7 @@ myReferralRoutes.get("/", requireAuth, async (req, res) => {
 
 /** /api/admin/referrals — suivi des parrainages et des bonus. */
 export const adminReferralRoutes = Router();
-adminReferralRoutes.use(requireAdmin);
+adminReferralRoutes.use(requirePermission("parrainage"));
 adminReferralRoutes.get("/", async (_req, res) => {
   res.json(await service.listForAdmin());
 });

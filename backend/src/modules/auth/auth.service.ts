@@ -6,7 +6,7 @@ import { Prisma, type Role } from "../../generated/prisma/client.js";
 import { ConflictError } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
 
-export type PublicUser = { id: number; email: string; name: string; phone: string; role: Role };
+export type PublicUser = { id: number; email: string; name: string; phone: string; role: Role; permissions: string[] };
 export type Session = { token: string; user: PublicUser; expiresAt: Date };
 
 const BCRYPT_ROUNDS = 12;
@@ -14,7 +14,7 @@ const BCRYPT_ROUNDS = 12;
 // pour que le temps de réponse ne révèle pas quels comptes existent.
 const DUMMY_HASH = bcrypt.hashSync("defenders-dummy-password", BCRYPT_ROUNDS);
 
-const publicFields = { id: true, email: true, name: true, phone: true, role: true } as const;
+export const publicFields = { id: true, email: true, name: true, phone: true, role: true, permissions: true } as const;
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
 export const hashPassword = (password: string) => bcrypt.hash(password, BCRYPT_ROUNDS);
@@ -121,11 +121,19 @@ export async function openSession(user: PublicUser): Promise<Session> {
   return { token: await signToken(user, jti, expiresAt), user, expiresAt };
 }
 
-/** Vérifie les identifiants et ouvre une session. null si refusé. */
-export async function login(email: string, password: string): Promise<Session | null> {
+/** Qui peut se connecter par quelle page : « client » (/login) ou « team » (adresse de l'équipe). */
+export type LoginAudience = "client" | "team";
+const allowedOn = (role: Role, audience?: LoginAudience) => !audience || (audience === "client" ? role === "client" : role !== "client");
+
+/**
+ * Vérifie les identifiants et ouvre une session. null si refusé, et aussi si le compte ne se connecte
+ * pas par cette page (un membre de l'équipe sur /login, un client sur la page de l'équipe) : même réponse,
+ * pour ne pas révéler qu'un compte de l'équipe existe.
+ */
+export async function login(email: string, password: string, audience?: LoginAudience): Promise<Session | null> {
   const row = await prisma.user.findUnique({ where: { email: email.toLowerCase() }, select: { ...publicFields, passwordHash: true } });
   const valid = await bcrypt.compare(password, row?.passwordHash ?? DUMMY_HASH);
-  if (!row || !valid) return null;
+  if (!row || !valid || !allowedOn(row.role, audience)) return null;
   const { passwordHash: _ignored, ...user } = row;
   return openSession(user);
 }

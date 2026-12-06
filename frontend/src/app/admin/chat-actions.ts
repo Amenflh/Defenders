@@ -6,7 +6,7 @@ import { apiFetch } from "@/lib/session";
 
 async function adminFetch(path: string, init?: RequestInit) {
   const res = await apiFetch(path, init).catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin");
+  if (res?.status === 401) redirect("/espace-equipe?next=/admin");
   return res;
 }
 

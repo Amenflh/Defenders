@@ -18,6 +18,8 @@ datasource db {
 
 enum Role {
   admin
+  /// Membre de l'équipe : n'accède qu'aux parties de l'admin cochées dans `permissions`.
+  staff
   client
 }
 
@@ -28,6 +30,8 @@ model User {
   phone        String    @default("")
   passwordHash String    @map("password_hash")
   role         Role      @default(client)
+  /// Droits d'un membre de l'équipe (rôle staff) : clés de src/lib/permissions.ts. Ignoré pour admin et client.
+  permissions  String[]  @default([])
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz(6)
   /// Code de parrainage personnel (lien /r/CODE), créé à la première demande.

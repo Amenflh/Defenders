@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { BadRequestError, NotFoundError } from "../../lib/errors.js";
-import { requireAdmin, requireAuth } from "../../middlewares/auth.js";
+import { requirePermission, requireAuth } from "../../middlewares/auth.js";
 import { chatLimiter } from "../../middlewares/rateLimits.js";
 import { validate } from "../../middlewares/validate.js";
 import * as controller from "./chat.controller.js";
@@ -18,7 +18,7 @@ myChatRoutes.post("/", chatLimiter, validate({ body: sendMessageSchema }), contr
 
 /** /api/admin/chat — boîte de réception de l'équipe. */
 export const adminChatRoutes = Router();
-adminChatRoutes.use(requireAdmin);
+adminChatRoutes.use(requirePermission("messages"));
 adminChatRoutes.get("/", controller.inbox);
 adminChatRoutes.get("/unread", controller.adminUnread);
 adminChatRoutes.get("/ads", controller.ads);

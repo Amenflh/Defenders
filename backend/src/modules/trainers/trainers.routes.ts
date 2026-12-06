@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { BadRequestError, NotFoundError } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
-import { requireAdmin } from "../../middlewares/auth.js";
+import { requirePermission } from "../../middlewares/auth.js";
 import { validate } from "../../middlewares/validate.js";
 import { academySchema, optionalLink } from "../formations/formations.schemas.js";
 
@@ -56,7 +56,7 @@ publicTrainerRoutes.get("/", validate({ query: listQuery }, badQuery), async (re
 // ---------------------------------------------------------------- Admin (/api/admin/trainers)
 
 export const adminTrainerRoutes = Router();
-adminTrainerRoutes.use(requireAdmin);
+adminTrainerRoutes.use(requirePermission("contenu"));
 
 adminTrainerRoutes.get("/", async (_req, res) => {
   res.json({ trainers: (await prisma.trainer.findMany({ orderBy, select })).map(toDto) });

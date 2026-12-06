@@ -10,6 +10,7 @@ import { SocialRail } from "@/components/SocialRail";
 import { getCurrentUser } from "@/lib/session";
 import { getDictionary } from "@/lib/i18n/server";
 import { metaPixelId } from "@/lib/meta-pixel";
+import { isTeam } from "@/lib/permissions";
 import { ROUND_LOGO, brandIdentity, getContacts, getSiteSettings } from "@/lib/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,7 +33,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const link = (key: "facebook" | "instagram" | "linkedin" | "tiktok" | "youtube") => contacts[key].href;
   const { logoUrl, brandName, brandDescriptor } = brandIdentity(settings);
   const identity = { logoUrl, brandName, brandDescriptor };
-  const isAdmin = user && user !== "unavailable" && user.role === "admin";
+  const isAdmin = isTeam(user);
   // Les visites de l'équipe ne faussent pas les statistiques des publicités.
   const pixelId = isAdmin ? null : metaPixelId(settings.metaPixelId);
 
@@ -60,7 +61,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <FloatingActions
         viewer={
           user && user !== "unavailable"
-            ? user.role === "admin"
+            ? isTeam(user)
               ? { role: "admin" }
               : { role: "client", firstName: user.name.trim().split(/\s+/)[0] ?? "" }
             : { role: "guest" }

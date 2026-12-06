@@ -7,7 +7,7 @@ import multer from "multer";
 import { config } from "../../config.js";
 import { blobUploadSchema, deleteBlob, inspectBlob } from "../../lib/blob.js";
 import { HttpError, ValidationError } from "../../lib/errors.js";
-import { requireAdmin } from "../../middlewares/auth.js";
+import { requirePermission } from "../../middlewares/auth.js";
 import { detectFormat, readHead } from "../media/media.files.js";
 
 /**
@@ -34,7 +34,8 @@ const upload = multer({
 }).single("file");
 
 export const uploadRoutes = Router();
-uploadRoutes.use(requireAdmin);
+// Envoi de fichiers : contenus du site, ressources des clients, logo (paramètres).
+uploadRoutes.use(requirePermission("contenu", "ressources", "parametres"));
 
 /** Fichier déjà déposé sur Vercel Blob par le navigateur : signature et taille vérifiées, sinon supprimé. */
 uploadRoutes.post("/", async (req, res, next) => {

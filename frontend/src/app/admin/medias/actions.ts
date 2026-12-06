@@ -8,7 +8,7 @@ type Result = { ok: boolean; message?: string };
 
 async function call(path: string, init: RequestInit): Promise<Result> {
   const res = await apiFetch(path, init).catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin/medias");
+  if (res?.status === 401) redirect("/espace-equipe?next=/admin/medias");
   if (!res) return { ok: false, message: "L'API ne répond pas." };
   if (!res.ok) {
     const data = (await res.json().catch(() => ({}))) as { error?: string; errors?: Record<string, string[]> };

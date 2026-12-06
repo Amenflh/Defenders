@@ -2,7 +2,7 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../../lib/errors.js";
-import { requireAdmin, requireAuth } from "../../middlewares/auth.js";
+import { requirePermission, requireAuth } from "../../middlewares/auth.js";
 import { validate } from "../../middlewares/validate.js";
 import { activeProvider } from "./payments.provider.js";
 import * as service from "./payments.service.js";
@@ -52,7 +52,7 @@ myPaymentsRoutes.post("/", validate({ body: z.object({ registrationId: z.uuid() 
 
 /** /api/admin/payments — suivi des paiements. */
 export const adminPaymentsRoutes = Router();
-adminPaymentsRoutes.use(requireAdmin);
+adminPaymentsRoutes.use(requirePermission("paiements"));
 adminPaymentsRoutes.get("/", async (_req, res) => {
   res.json(await service.listForAdmin());
 });

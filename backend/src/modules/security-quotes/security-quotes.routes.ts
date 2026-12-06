@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { BadRequestError } from "../../lib/errors.js";
-import { requireAdmin } from "../../middlewares/auth.js";
+import { requirePermission } from "../../middlewares/auth.js";
 import { securityQuoteLimiter } from "../../middlewares/rateLimits.js";
 import { validate } from "../../middlewares/validate.js";
 import * as controller from "./security-quotes.controller.js";
@@ -17,7 +17,7 @@ export const publicSecurityQuoteRoutes = Router();
 publicSecurityQuoteRoutes.post("/", securityQuoteLimiter, controller.honeypot, validate({ body: createSecurityQuoteSchema }), controller.create);
 
 export const adminSecurityQuoteRoutes = Router();
-adminSecurityQuoteRoutes.use(requireAdmin);
+adminSecurityQuoteRoutes.use(requirePermission("devis"));
 adminSecurityQuoteRoutes.get("/", validate({ query: listSecurityQuotesSchema }, badRequest), controller.list);
 adminSecurityQuoteRoutes.patch(
   "/:id",

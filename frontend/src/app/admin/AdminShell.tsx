@@ -6,43 +6,66 @@ import { createContext, useContext, useEffect, useRef, useState, type MouseEvent
 import { logoutAction } from "@/app/(auth)/actions";
 import { Logo, type BrandIdentity } from "@/components/Logo";
 import { STATUS_LABELS, dateFmt } from "@/lib/labels";
+import type { Permission } from "@/lib/permissions";
 import { getAdminUnreadAction } from "./chat-actions";
 
 export type AdminNotification = { label: string; tab: string; item: { name: string; createdAt: string; status: string } | null };
 
-type Item = { label: string; href: string; tab?: string };
-const tab = (name: string): Item => ({ label: name, href: `/admin?tab=${encodeURIComponent(name)}`, tab: name });
+/** Droit nécessaire pour une rubrique ; « admin » : réservé à l'administrateur. */
+type Access = Permission | "admin";
+type Item = { label: string; href: string; tab?: string; access: Access };
+const tab = (name: string, access: Access): Item => ({ label: name, href: `/admin?tab=${encodeURIComponent(name)}`, tab: name, access });
+const page = (label: string, href: string, access: Access): Item => ({ label, href, access });
 
 /** Menu de l'espace admin : onglets du tableau de bord (?tab=…) et pages de gestion du contenu, au même endroit. */
 const MENU: { title: string; items: Item[] }[] = [
-  { title: "Suivi", items: ["aperçu", "messages", "demandes d'information", "inscriptions", "devis sécurité", "paiements", "parrainage", "ressources"].map(tab) },
+  {
+    title: "Suivi",
+    items: [
+      tab("aperçu", "statistiques"),
+      tab("messages", "messages"),
+      tab("demandes d'information", "demandes"),
+      tab("inscriptions", "demandes"),
+      tab("devis sécurité", "devis"),
+      tab("paiements", "paiements"),
+      tab("parrainage", "parrainage"),
+      tab("ressources", "ressources"),
+    ],
+  },
   {
     title: "Contenu du site",
     items: [
-      { label: "éditeur visuel", href: "/admin/editeur" },
-      { label: "formations", href: "/admin/formations" },
-      { label: "historique", href: "/admin/historique" },
-      { label: "équipe", href: "/admin/equipe" },
-      { label: "médias et galeries", href: "/admin/medias" },
-      tab("contenus"),
-      tab("partenaires"),
-      { label: "textes du site", href: "/admin/textes" },
+      page("éditeur visuel", "/admin/editeur", "contenu"),
+      page("formations", "/admin/formations", "contenu"),
+      page("historique", "/admin/historique", "contenu"),
+      page("équipe", "/admin/equipe", "contenu"),
+      page("médias et galeries", "/admin/medias", "contenu"),
+      tab("contenus", "contenu"),
+      tab("partenaires", "contenu"),
+      page("textes du site", "/admin/textes", "contenu"),
     ],
   },
-  { title: "Réglages", items: [tab("paramètres & footer")] },
+  { title: "Réglages", items: [tab("paramètres & footer", "parametres"), page("comptes de l'équipe", "/admin/comptes", "admin")] },
 ];
 const ITEMS = MENU.flatMap(({ items }) => items);
-const TABS = ITEMS.flatMap((item) => item.tab ?? []);
 
-/** Onglet du tableau de bord demandé par l'adresse (« aperçu » par défaut). */
+export type AdminAccess = { role: "admin" | "staff"; permissions: string[] };
+const allows = (access: AdminAccess, item: Item) => access.role === "admin" || (item.access !== "admin" && access.permissions.includes(item.access));
+
+const TabsContext = createContext<string[]>(ITEMS.flatMap((item) => item.tab ?? []));
+
+function pickTab(requested: string | null, tabs: string[]): string {
+  return requested && tabs.includes(requested) ? requested : (tabs[0] ?? "");
+}
+
+/** Onglet du tableau de bord demandé par l'adresse, parmi ceux autorisés (le premier par défaut). */
 export function useAdminTab(): string {
-  const requested = useSearchParams().get("tab");
-  return requested && TABS.includes(requested) ? requested : "aperçu";
+  return pickTab(useSearchParams().get("tab"), useContext(TabsContext));
 }
 
 /** Change d'onglet sans recharger la page (l'adresse suit, le bouton Retour fonctionne). */
 export function openAdminTab(name: string) {
-  window.history.pushState(null, "", tab(name).href);
+  window.history.pushState(null, "", tab(name, "admin").href);
   window.scrollTo({ top: 0 });
 }
 
@@ -51,8 +74,9 @@ const UnreadContext = createContext<(count: number) => void>(() => undefined);
 export const useSetUnread = () => useContext(UnreadContext);
 
 /** Cadre de toutes les pages admin : en-tête (notifications, compte) et menu latéral. */
-export function AdminShell({ user, identity, counts, newCount, notifications, initialUnread, children }: {
+export function AdminShell({ user, access, identity, counts, newCount, notifications, initialUnread, children }: {
   user: { name: string; email: string };
+  access: AdminAccess;
   identity: BrandIdentity;
   counts: Record<string, number>;
   newCount: number;
@@ -61,10 +85,16 @@ export function AdminShell({ user, identity, counts, newCount, notifications, in
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const currentTab = useAdminTab();
+  const menu = MENU.map((group) => ({ ...group, items: group.items.filter((item) => allows(access, item)) })).filter((group) => group.items.length > 0);
+  const allowedTabs = menu.flatMap((group) => group.items.flatMap((item) => item.tab ?? []));
+  const currentTab = pickTab(useSearchParams().get("tab"), allowedTabs);
   const onDashboard = pathname === "/admin";
   const isActive = (item: Item) => (item.tab ? onDashboard && item.tab === currentTab : pathname === item.href || pathname.startsWith(`${item.href}/`));
   const title = ITEMS.find(isActive)?.label ?? "administration";
+  // Rubrique ouverte par son adresse sans en avoir le droit : rien n'est affiché (l'API refuse aussi).
+  const pageItem = onDashboard ? undefined : ITEMS.find((item) => !item.tab && (pathname === item.href || pathname.startsWith(`${item.href}/`)));
+  const forbidden = (pageItem && !allows(access, pageItem)) || (onDashboard && !currentTab);
+  const visibleNotifications = notifications.filter((n) => allowedTabs.includes(n.tab));
   const [unread, setUnread] = useState(initialUnread);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
@@ -122,8 +152,9 @@ export function AdminShell({ user, identity, counts, newCount, notifications, in
                     <span className="text-[10px] uppercase tracking-widest text-mist">{newCount} nouvelle{newCount === 1 ? "" : "s"}</span>
                   </div>
                   <div className="space-y-2">
-                    {notifications.map(({ label, tab: target, item }) => item ? (
-                      <Link key={target} href={tab(target).href} onClick={(event) => open(event, tab(target))} className="block w-full border border-line bg-ink p-3 text-left transition-colors hover:border-gold">
+                    {visibleNotifications.length === 0 && <p className="text-xs text-mist">Aucune notification pour votre compte.</p>}
+                    {visibleNotifications.map(({ label, tab: target, item }) => item ? (
+                      <Link key={target} href={tab(target, "admin").href} onClick={(event) => open(event, tab(target, "admin"))} className="block w-full border border-line bg-ink p-3 text-left transition-colors hover:border-gold">
                         <span className="block text-[10px] uppercase tracking-widest text-gold">{label}</span>
                         <span className="mt-1 block truncate text-sm text-bone">{item.name}</span>
                         <span className="mt-1 block text-xs text-mist">{dateFmt.format(new Date(item.createdAt))} · {STATUS_LABELS[item.status] ?? item.status}</span>
@@ -146,7 +177,7 @@ export function AdminShell({ user, identity, counts, newCount, notifications, in
         <div className="grid min-h-[calc(100dvh-5rem)] min-w-0 grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)]">
           <aside className="min-w-0 border-b border-line bg-ink-2 p-3 lg:border-r lg:border-b-0 lg:p-5">
             <nav ref={navRef} aria-label="Menu administrateur" className="flex w-full min-w-0 gap-2 overflow-x-auto lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:flex-col lg:gap-6 lg:overflow-x-hidden lg:overflow-y-auto">
-              {MENU.map((group) => (
+              {menu.map((group) => (
                 <div key={group.title} className="flex shrink-0 gap-2 lg:flex-col lg:gap-0.5">
                   <p className="hidden px-4 pb-2 text-[0.65rem] tracking-[0.2em] text-mist/70 uppercase lg:block">{group.title}</p>
                   {group.items.map((item) => {
@@ -170,7 +201,16 @@ export function AdminShell({ user, identity, counts, newCount, notifications, in
               ))}
             </nav>
           </aside>
-          <main id="contenu" className="min-w-0 bg-ink px-4 py-8 sm:px-8 lg:px-10">{children}</main>
+          <main id="contenu" className="min-w-0 bg-ink px-4 py-8 sm:px-8 lg:px-10">
+            {forbidden ? (
+              <div role="status" className="max-w-xl border border-line bg-ink-2 p-6">
+                <h2 className="font-display text-xl uppercase text-bone">Accès non autorisé</h2>
+                <p className="mt-2 text-sm text-mist">{menu.length ? "Votre compte n'a pas accès à cette rubrique. Choisissez-en une dans le menu." : "Aucun accès n'est encore donné à votre compte. Demandez à l'administrateur de vous attribuer des droits."}</p>
+              </div>
+            ) : (
+              <TabsContext.Provider value={allowedTabs}>{children}</TabsContext.Provider>
+            )}
+          </main>
         </div>
       </div>
     </UnreadContext.Provider>

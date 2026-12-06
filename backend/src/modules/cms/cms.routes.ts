@@ -1,6 +1,7 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { z } from "zod";
-import { requireAdmin } from "../../middlewares/auth.js";
+import { requirePermission, requireTeam } from "../../middlewares/auth.js";
+import type { Permission } from "../../lib/permissions.js";
 import { validate } from "../../middlewares/validate.js";
 import { prisma } from "../../lib/prisma.js";
 import { BadRequestError, NotFoundError } from "../../lib/errors.js";
@@ -84,9 +85,15 @@ cmsPublicRoutes.get("/items/:section", async (req, res) => {
 // ---------------------------------------------------------------- Admin (/api/admin)
 
 export const cmsAdminRoutes = Router();
-cmsAdminRoutes.use(requireAdmin);
+// Tout l'admin : compte de l'équipe exigé ; chaque route précise ensuite le droit nécessaire.
+cmsAdminRoutes.use(requireTeam);
 
-cmsAdminRoutes.get("/metrics", async (_req, res) => {
+/** Droits pour modifier un réglage : textes (contenu), paiements, réglages du site ; les autres : administrateur seul. */
+const SETTING_WRITERS: Record<string, Permission[]> = { site: ["parametres", "contenu"], texts: ["contenu"], paiements: ["paiements"] };
+const canWriteSetting: RequestHandler = (req, res, next) =>
+  requirePermission(...(SETTING_WRITERS[String(req.params.key)] ?? []))(req, res, next);
+
+cmsAdminRoutes.get("/metrics", requirePermission("statistiques"), async (_req, res) => {
   const [contacts, clients, formations, media, cmsItems, byStatus] = await Promise.all([
     prisma.registration.count(),
     prisma.user.count({ where: { role: "client" } }),
@@ -101,7 +108,7 @@ cmsAdminRoutes.get("/metrics", async (_req, res) => {
 });
 
 /** Tableau de bord analytique : évolution, conversion, formations demandées, relances. */
-cmsAdminRoutes.get("/stats", validate({ query: z.object({ days: z.coerce.number().int().min(7).max(365).default(30) }) }, badRequest), async (req, res) => {
+cmsAdminRoutes.get("/stats", requirePermission("statistiques"), validate({ query: z.object({ days: z.coerce.number().int().min(7).max(365).default(30) }) }, badRequest), async (req, res) => {
   const { days } = req.valid.query as { days: number };
   res.json(await getAdminStats(days));
 });
@@ -112,14 +119,14 @@ cmsAdminRoutes.get("/settings/:key", validate({ params: z.object({ key: settingK
   res.json({ value: parseSetting(setting?.value) });
 });
 
-cmsAdminRoutes.put("/settings/:key", validate({ params: z.object({ key: settingKey }), body: z.record(z.string(), z.unknown()) }, badRequest), async (req, res) => {
+cmsAdminRoutes.put("/settings/:key", canWriteSetting, validate({ params: z.object({ key: settingKey }), body: z.record(z.string(), z.unknown()) }, badRequest), async (req, res) => {
   const { key } = req.valid.params as { key: string };
   const value = JSON.stringify(req.valid.body);
   const setting = await prisma.siteSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
   res.json({ value: parseSetting(setting.value) });
 });
 
-cmsAdminRoutes.get("/cms/:section", async (req, res) => {
+cmsAdminRoutes.get("/cms/:section", requirePermission("contenu"), async (req, res) => {
   const section = String(req.params.section);
   const items = await prisma.cmsItem.findMany({
     where: section === "all" ? {} : { section },
@@ -128,19 +135,19 @@ cmsAdminRoutes.get("/cms/:section", async (req, res) => {
   res.json({ items });
 });
 
-cmsAdminRoutes.post("/cms", validate({ body: cmsSchema }), async (req, res) => {
+cmsAdminRoutes.post("/cms", requirePermission("contenu"), validate({ body: cmsSchema }), async (req, res) => {
   const data = req.valid.body as z.infer<typeof cmsSchema>;
   res.status(201).json({ item: await prisma.cmsItem.create({ data }) });
 });
 
-cmsAdminRoutes.patch("/cms/:id", validate({ params: idParams, body: itemUpdateSchema }), async (req, res) => {
+cmsAdminRoutes.patch("/cms/:id", requirePermission("contenu"), validate({ params: idParams, body: itemUpdateSchema }), async (req, res) => {
   const { id } = req.valid.params as { id: number };
   if (!(await prisma.cmsItem.count({ where: { id } }))) throw new NotFoundError("Contenu introuvable");
   const data = req.valid.body as z.infer<typeof itemUpdateSchema>;
   res.json({ item: await prisma.cmsItem.update({ where: { id }, data }) });
 });
 
-cmsAdminRoutes.delete("/cms/:id", validate({ params: idParams }, badRequest), async (req, res) => {
+cmsAdminRoutes.delete("/cms/:id", requirePermission("contenu"), validate({ params: idParams }, badRequest), async (req, res) => {
   const { id } = req.valid.params as { id: number };
   if (!(await prisma.cmsItem.count({ where: { id } }))) throw new NotFoundError("Contenu introuvable");
   await prisma.cmsItem.delete({ where: { id } });

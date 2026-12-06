@@ -24,11 +24,13 @@ export type LoginState = { error?: string; email?: string };
 export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  // Page de l'équipe ou /login des clients : l'API refuse un compte qui ne se connecte pas par cette page.
+  const audience = formData.get("audience") === "team" ? "team" : "client";
   if (!email || !password) return { error: "Saisissez votre e-mail et votre mot de passe.", email };
 
   let res: Response;
   try {
-    res = await apiFetch("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+    res = await apiFetch("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password, audience }) });
   } catch {
     return { error: "Service indisponible. Réessayez dans un instant.", email };
   }
@@ -38,9 +40,9 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
 
   const session = (await res.json()) as SessionPayload;
   await startSession(session);
-  // Un client ne peut pas être renvoyé vers l'espace admin.
+  // Un client ne peut pas être renvoyé vers l'espace admin, ni l'équipe ailleurs que dans l'admin.
   const next = safeNext(formData.get("next"));
-  const allowed = next && !(session.user.role !== "admin" && next.startsWith("/admin"));
+  const allowed = next && (audience === "team") === next.startsWith("/admin");
   redirect(allowed ? next : homeFor(session.user.role));
 }
 

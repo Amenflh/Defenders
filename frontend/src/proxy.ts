@@ -6,7 +6,7 @@ const SESSION_COOKIE = "dfa_session";
 const PRIVATE_PATHS = ["/admin", "/mon-espace"];
 
 /**
- * Vérification « optimiste » : sans cookie de session, les espaces privés renvoient vers /login.
+ * Vérification « optimiste » : sans cookie de session, l'espace client renvoie vers /login.
  * La validité réelle de la session est vérifiée côté serveur (layouts admin et espace client).
  */
 export function proxy(request: NextRequest) {
@@ -14,7 +14,9 @@ export function proxy(request: NextRequest) {
   const isPrivate = PRIVATE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const hasSession = request.cookies.has(SESSION_COOKIE);
 
-  if (isPrivate && !hasSession) {
+  // L'admin n'est pas redirigé : sans compte de l'équipe, son layout répond « page introuvable »,
+  // pour ne jamais indiquer l'adresse de connexion de l'équipe.
+  if (isPrivate && !hasSession && !pathname.startsWith("/admin")) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname + search)}`;

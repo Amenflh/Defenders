@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { BadRequestError, NotFoundError } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
-import { requireAdmin } from "../../middlewares/auth.js";
+import { requirePermission } from "../../middlewares/auth.js";
 import { validate } from "../../middlewares/validate.js";
 import { academySchema, optionalLink, videosSchema } from "../formations/formations.schemas.js";
 
@@ -60,7 +60,7 @@ publicHistoryRoutes.get("/", validate({ query: listQuery }, badQuery), async (re
 // ---------------------------------------------------------------- Admin (/api/admin/history)
 
 export const adminHistoryRoutes = Router();
-adminHistoryRoutes.use(requireAdmin);
+adminHistoryRoutes.use(requirePermission("contenu"));
 
 adminHistoryRoutes.get("/", async (_req, res) => {
   res.json({ entries: (await prisma.historyEntry.findMany({ orderBy })).map(toDto) });

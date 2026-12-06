@@ -6,7 +6,7 @@ import { loginAction, type LoginState } from "../actions";
 import { inputClass } from "../fields";
 import { useI18n } from "@/lib/i18n/client";
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({ next, team = false }: { next?: string; team?: boolean }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, {});
   const A = useI18n().t.pages.auth;
 
@@ -18,6 +18,7 @@ export function LoginForm({ next }: { next?: string }) {
         </p>
       )}
       {next && <input type="hidden" name="next" value={next} />}
+      {team && <input type="hidden" name="audience" value="team" />}
       <div>
         <label htmlFor="email" className="mb-1.5 block text-sm text-mist">{A.email}</label>
         <input id="email" name="email" type="email" autoComplete="username" required defaultValue={state.email} className={inputClass(false)} />

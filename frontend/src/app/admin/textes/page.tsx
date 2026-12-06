@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Textes du site · Espace admin" };
 
 export default async function AdminTextsPage() {
   const res = await apiFetch("/api/admin/settings/texts").catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin/textes");
+  if (res?.status === 401) redirect("/espace-equipe?next=/admin/textes");
   const value = res?.ok ? ((await res.json()) as { value: React.ComponentProps<typeof TextsEditor>["initial"] }).value : null;
 
   return (

@@ -20,6 +20,7 @@ import {
 import { cmsAdminRoutes, cmsPublicRoutes } from "./modules/cms/cms.routes.js";
 import { cmsUploadsStatic, uploadRoutes } from "./modules/uploads/upload.routes.js";
 import { adminChatRoutes, myChatRoutes } from "./modules/chat/chat.routes.js";
+import { adminTeamRoutes } from "./modules/team/team.routes.js";
 import { messengerWebhookRoutes } from "./modules/messenger/messenger.routes.js";
 import { adminPaymentsRoutes, myPaymentsRoutes, paymentsPublicRoutes } from "./modules/payments/payments.routes.js";
 import { adminReferralRoutes, myReferralRoutes, referralsPublicRoutes } from "./modules/referrals/referrals.routes.js";
@@ -76,6 +77,7 @@ export function createApp() {
   app.use("/api/admin/resources", adminResourceRoutes);
   app.use("/api/content", cmsPublicRoutes);
   app.use("/api/admin/uploads", uploadRoutes);
+  app.use("/api/admin/team", adminTeamRoutes);
   app.use("/api/admin", cmsAdminRoutes);
 
   app.use(notFoundHandler);

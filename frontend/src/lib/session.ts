@@ -1,4 +1,5 @@
 import "server-only";
+import { can } from "./permissions";
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { backendUrl } from "./api";
@@ -12,8 +13,8 @@ import { cachedPublicGet, clearPublicCache, isCacheablePublicGet } from "./publi
 /** Cookie httpOnly contenant le jeton de session (illisible par le JavaScript de la page). */
 export const SESSION_COOKIE = "dfa_session";
 
-export type Role = "admin" | "client";
-export type User = { id: number; email: string; name: string; phone: string; role: Role };
+export type Role = "admin" | "staff" | "client";
+export type User = { id: number; email: string; name: string; phone: string; role: Role; permissions?: string[] };
 
 /**
  * Nombre de reverse proxies de confiance devant Next.js (Nginx, Traefik…). Chacun ajoute une IP
@@ -53,7 +54,8 @@ export const getPreview = cache(async (): Promise<{ locale: Locale; draft: Draft
   const preview = parsePreview((await headers()).get(PREVIEW_HEADER));
   if (!preview) return null;
   const user = await getCurrentUser();
-  if (!user || user === "unavailable" || user.role !== "admin") return null;
+  if (!can(user, "contenu") && !can(user, "parametres")) return null;
+  if (!user || user === "unavailable") return null;
   return { locale: preview.locale, draft: getDraft(user.id, preview.draftId) };
 });
 
@@ -117,7 +119,10 @@ export async function getCurrentUser(): Promise<User | null | "unavailable"> {
 }
 
 /** Page d'accueil selon le rôle. */
-export const homeFor = (role: Role) => (role === "admin" ? "/admin" : "/");
+export const homeFor = (role: Role) => (role === "client" ? "/" : "/admin");
+
+/** Page de connexion de l'équipe : adresse non publiée (aucun lien sur le site, non indexée). */
+export const TEAM_LOGIN_PATH = "/espace-equipe";
 
 /** N'accepte que des chemins internes (évite les redirections ouvertes vers un autre site). */
 export function safeNext(next: unknown): string | null {

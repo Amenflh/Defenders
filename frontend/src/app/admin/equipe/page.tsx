@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Équipe · Espace admin" };
 
 export default async function AdminTeamPage() {
   const res = await apiFetch("/api/admin/trainers").catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin/equipe");
+  if (res?.status === 401) redirect("/espace-equipe?next=/admin/equipe");
   const trainers = res?.ok ? ((await res.json()) as { trainers: Entry[] }).trainers : null;
 
   return (

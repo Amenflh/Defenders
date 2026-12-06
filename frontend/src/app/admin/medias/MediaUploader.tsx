@@ -98,7 +98,7 @@ export function MediaUploader({ formations }: { formations: { id: number; name: 
         await refreshMedia();
         router.refresh();
       } else if (xhr.status === 401) {
-        router.push("/login?next=/admin/medias");
+        router.push("/espace-equipe?next=/admin/medias");
       } else {
         setMessage({ tone: "error", text: Object.values(body?.errors ?? {})[0]?.[0] ?? body?.error ?? `Échec de l'envoi (${status}).` });
       }

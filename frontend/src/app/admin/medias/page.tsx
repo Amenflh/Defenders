@@ -29,7 +29,7 @@ export default async function AdminMediaPage({ searchParams }: PageProps<"/admin
     apiFetch(`/api/admin/media${filter ? `?type=${filter}` : ""}`).catch(() => null),
     apiFetch("/api/admin/formations").catch(() => null),
   ]);
-  if (mediaRes?.status === 401) redirect("/login?next=/admin/medias");
+  if (mediaRes?.status === 401) redirect("/espace-equipe?next=/admin/medias");
   const all = mediaRes?.ok ? ((await mediaRes.json()) as { media: AdminMedia[] }).media : null;
   const media = all?.filter((m) => (!academy || m.academy === academy || m.academy === null) && (!category || m.category === category)) ?? null;
   const formations = formationsRes?.ok

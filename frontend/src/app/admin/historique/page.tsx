@@ -11,7 +11,7 @@ export default async function AdminHistoryPage() {
     apiFetch("/api/admin/history").catch(() => null),
     apiFetch("/api/admin/formations").catch(() => null),
   ]);
-  if (res?.status === 401) redirect("/login?next=/admin/historique");
+  if (res?.status === 401) redirect("/espace-equipe?next=/admin/historique");
   const entries = res?.ok ? ((await res.json()) as { entries: Entry[] }).entries : null;
   const formations = formationsRes?.ok ? ((await formationsRes.json()) as { formations: { slug: string; name: string }[] }).formations.map(({ slug, name }) => ({ slug, name })) : [];
 

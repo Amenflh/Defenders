@@ -7,8 +7,8 @@ import * as auth from "./auth.service.js";
 const toResponse = (s: auth.Session) => ({ token: s.token, expiresAt: s.expiresAt.toISOString(), user: s.user });
 
 export const login: RequestHandler = async (req, res) => {
-  const { email, password } = req.valid.body as LoginInput;
-  const session = await auth.login(email, password);
+  const { email, password, audience } = req.valid.body as LoginInput;
+  const session = await auth.login(email, password, audience);
   if (!session) throw new UnauthorizedError("Identifiants incorrects");
   res.json(toResponse(session));
 };

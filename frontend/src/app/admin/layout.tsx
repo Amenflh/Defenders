@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { isTeam } from "@/lib/permissions";
 import { getCurrentUser } from "@/lib/session";
 import { brandIdentity } from "@/lib/settings";
 import { AdminShell, type AdminNotification } from "./AdminShell";
@@ -10,11 +11,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Réservé aux administrateurs : un client connecté est renvoyé vers l'accueil. Même en-tête et même menu sur toutes les pages. */
+/**
+ * Réservé à l'équipe (administrateur et membres). Sans compte de l'équipe : page introuvable, pour ne pas
+ * indiquer où se connecter. Même en-tête et même menu sur toutes les pages, selon les droits du compte.
+ */
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const user = await getCurrentUser();
-  if (user === null) redirect("/login?next=/admin");
-  if (user !== "unavailable" && user.role !== "admin") redirect("/");
+  if (user === null || (user !== "unavailable" && !isTeam(user))) notFound();
 
   if (user === "unavailable") {
     return (
@@ -43,6 +46,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <AdminShell
       user={{ name: user.name || "Administrateur", email: user.email }}
+      access={{ role: user.role === "admin" ? "admin" : "staff", permissions: user.permissions ?? [] }}
       identity={{ brandName, brandDescriptor, logoUrl }}
       counts={{ "demandes d'information": inquiries.length, inscriptions: registrations.length, "devis sécurité": quotes?.length ?? 0 }}
       newCount={[...contacts, ...(quotes ?? [])].filter((request) => request.status === "nouveau").length}

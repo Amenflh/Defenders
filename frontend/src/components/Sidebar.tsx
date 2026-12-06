@@ -130,14 +130,14 @@ export function Sidebar({ open, onClose, pathname, user, identity = {} }: Props)
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-bone">{user.name}</p>
-                <p className="truncate text-xs text-mist">{user.role === "admin" ? t.common.administrator : user.email}</p>
+                <p className="truncate text-xs text-mist">{user.role !== "client" ? t.common.administrator : user.email}</p>
               </div>
               <Link
-                href={user.role === "admin" ? "/admin" : "/mon-espace"}
+                href={user.role !== "client" ? "/admin" : "/mon-espace"}
                 onClick={onClose}
                 className="shrink-0 rounded-full border border-line px-3 py-1.5 text-[0.68rem] tracking-[0.12em] uppercase transition-colors hover:border-gold hover:text-gold"
               >
-                {user.role === "admin" ? t.common.admin : t.common.mySpace}
+                {user.role !== "client" ? t.common.admin : t.common.mySpace}
               </Link>
             </div>
           )}
@@ -265,7 +265,7 @@ export function Sidebar({ open, onClose, pathname, user, identity = {} }: Props)
               <ThemeToggle />
             </div>
           </div>
-          {user?.role !== "admin" && (
+          {(!user || user.role === "client") && (
             <Link href="/contact" onClick={onClose} className="btn btn-primary w-full !rounded-full">
               {t.common.register} <Icon name="arrow" className="rtl:-scale-x-100" />
             </Link>
