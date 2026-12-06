@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { formationHref, type Academy } from "@/lib/academies";
-import { apiFetch } from "@/lib/session";
+import { apiFetch, teamLoginUrl } from "@/lib/session";
 import { VisualEditor, type EditorData, type EditorItem } from "./VisualEditor";
 
 export const metadata: Metadata = { title: "Éditeur visuel · Espace admin" };
 
 async function load<T>(path: string): Promise<T | null> {
   const res = await apiFetch(path).catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin/editeur");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin/editeur"));
   return res?.ok ? ((await res.json()) as T) : null;
 }
 

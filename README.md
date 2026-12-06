@@ -28,11 +28,19 @@ Documentation projet :
 ## Pages et accès
 
 Le site marketing est public. Les espaces protégés nécessitent une connexion :
-`/admin` est réservé aux administrateurs et `/mon-espace` aux clients.
+`/admin` est réservé à l'équipe (administrateur et membres, selon leurs droits) et `/mon-espace` aux clients.
+
+**Équipe et droits.** L'administrateur crée les comptes de l'équipe dans `/admin/comptes` et coche, pour
+chacun, les rubriques auxquelles il a accès (statistiques, messages, demandes, devis, paiements,
+parrainage, ressources, contenu, paramètres). L'API vérifie le droit de chaque rubrique (403 sinon).
+L'équipe se connecte par une page à part, sans lien sur le site ni indexation : `/espace-equipe` par
+défaut, ou l'adresse secrète `TEAM_LOGIN_PATH` en production (le dépôt étant public, `/espace-equipe`
+répond alors 404). Sans compte de l'équipe, `/admin` répond 404.
 
 | Page | Route | Accès |
 |---|---|---|
-| Connexion (admin et clients, même formulaire) | `/login` | public |
+| Connexion des clients | `/login` | public |
+| Connexion de l'équipe (adresse non publiée, voir ci-dessus) | `/espace-equipe` ou `TEAM_LOGIN_PATH` | équipe |
 | Création de compte client | `/register` | public |
 | Accueil, liste des formations, planning, historique | `/`, `/formations`, `/planning`, `/historique` | public |
 | Académies | `/fitness-academy`, `/tunisian-security-academy` | public |
@@ -49,6 +57,8 @@ Le site marketing est public. Les espaces protégés nécessitent une connexion 
 | Équipe pédagogique | `/admin/equipe` | admin |
 | Galeries, témoignages vidéo, vidéos de fond, bandeau de l'accueil | `/admin/medias` | admin |
 | Tous les textes du site (français, anglais, arabe) | `/admin/textes` | admin |
+| Comptes de l'équipe et droits | `/admin/comptes` | administrateur |
+| Pixel Meta, statistiques des publicités Messenger | `/admin?tab=paramètres & footer` › Meta & publicités | paramètres |
 
 `/robots.txt`, `/sitemap.xml` et les médias (`/pics`, `/video`, `/uploads`) restent publics.
 
@@ -63,7 +73,9 @@ Spécification brute : `/api/docs/openapi.json`. En production, activer avec `AP
 | GET | `/api/planning?discipline=pilates` | Planning hebdomadaire |
 | POST | `/api/contact` | Enregistre une demande, pièce jointe facultative (PDF/JPG/PNG, 5 Mo), puis l'envoie par e-mail SMTP (10 envois / 15 min / IP) |
 | POST | `/api/auth/register` | Création d'un compte client → JWT |
-| POST | `/api/auth/login` | Connexion (admin ou client) → JWT (5 échecs / 15 min / IP) |
+| POST | `/api/auth/login` | Connexion → JWT (5 échecs / 15 min / IP) ; `audience` : `client` (refuse l'équipe) ou `team` (refuse les clients) |
+| GET · POST · PATCH · DELETE | `/api/admin/team[/:id]` | Comptes de l'équipe, rôle, droits, mot de passe (administrateur ; toujours un administrateur) |
+| GET | `/api/admin/chat/ads` | Conversations Messenger venues des publicités, par publicité (droit messages) |
 | GET | `/api/auth/me` | Utilisateur connecté (avec son rôle) |
 | POST | `/api/auth/logout` | Révoque la session |
 | GET | `/api/me/inscriptions` | Inscriptions du client connecté |

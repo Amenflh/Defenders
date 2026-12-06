@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { BadRequestError } from "../../lib/errors.js";
-import { optionalAuth, requireAdmin, requireAuth } from "../../middlewares/auth.js";
+import { optionalAuth, requirePermission, requireAuth } from "../../middlewares/auth.js";
 import { registrationLimiter } from "../../middlewares/rateLimits.js";
 import { validate } from "../../middlewares/validate.js";
 import * as controller from "./registrations.controller.js";
@@ -14,7 +14,7 @@ publicRegistrationRoutes.post("/", registrationLimiter, controller.honeypot, opt
 
 /** /api/admin/contacts — gestion des demandes (admin uniquement). */
 export const adminRegistrationRoutes = Router();
-adminRegistrationRoutes.use(requireAdmin);
+adminRegistrationRoutes.use(requirePermission("demandes"));
 adminRegistrationRoutes.get("/", validate({ query: listQuerySchema }, badRequest), controller.listForAdmin);
 adminRegistrationRoutes.patch("/:id", validate({ params: idParamsSchema, body: updateStatusSchema }, badRequest), controller.updateStatus);
 

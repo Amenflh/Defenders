@@ -1,7 +1,7 @@
 import express, { Router } from "express";
 import { config } from "../../config.js";
 import { BadRequestError, NotFoundError } from "../../lib/errors.js";
-import { requireAdmin } from "../../middlewares/auth.js";
+import { requirePermission } from "../../middlewares/auth.js";
 import { validate } from "../../middlewares/validate.js";
 import * as controller from "./media.controller.js";
 import { receiveFile } from "./media.files.js";
@@ -16,7 +16,7 @@ publicMediaRoutes.get("/", validate({ query: listQuerySchema }, badQuery), contr
 
 /** /api/admin/media — téléversement et gestion (admin uniquement). */
 export const adminMediaRoutes = Router();
-adminMediaRoutes.use(requireAdmin);
+adminMediaRoutes.use(requirePermission("contenu"));
 adminMediaRoutes.get("/", validate({ query: listQuerySchema }, badQuery), controller.listAdmin);
 adminMediaRoutes.post("/", validate({ body: linkMediaSchema }), controller.link);
 adminMediaRoutes.post("/images", receiveFile("image"), controller.upload("image"));

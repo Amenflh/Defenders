@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import { trackMeta } from "@/lib/meta-pixel";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { PhoneField } from "@/components/PhoneField";
@@ -40,6 +41,7 @@ export function SecurityQuoteForm({ copy }: { copy: SecurityQuoteCopy }) {
 
   useEffect(() => {
     if (state.status !== "idle") statusRef.current?.focus();
+    if (state.status === "success") trackMeta("Lead", { content_name: "Devis sécurité" });
   }, [state]);
 
   if (state.status === "success") {

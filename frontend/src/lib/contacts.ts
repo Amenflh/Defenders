@@ -16,6 +16,9 @@ export type Contacts = {
   facebook: Link & { videos: string };
   instagram: Link;
   linkedin: Link;
+  /** Vides tant qu'ils ne sont pas saisis dans l'admin : le lien n'est alors pas affiché. */
+  tiktok: Link;
+  youtube: Link;
   approval: string;
   documents: { rules: string; otdav: string; exclusivityPost: string };
   securityPortal: string;
@@ -35,6 +38,8 @@ export const CONTACT_FIELDS: { key: string; label: string; group: "general" | "t
   { key: "instagram", label: "Page Instagram", group: "general" },
   { key: "linkedin", label: "Page LinkedIn", group: "general" },
   { key: "messenger", label: "Lien Messenger", group: "general" },
+  { key: "tiktok", label: "Compte TikTok", group: "general" },
+  { key: "youtube", label: "Chaîne YouTube", group: "general" },
   { key: "tsaPhone", label: "Téléphone TSA", group: "tsa" },
   { key: "tsaPhone2", label: "Téléphone formations TSA", group: "tsa" },
   { key: "tsaEmail", label: "E-mail TSA", group: "tsa" },
@@ -59,6 +64,8 @@ export function contactsFrom(settings: Record<string, unknown>): Contacts {
     const value = text(key, fallback);
     return /^(https?:\/\/|\/(?!\/))/i.test(value) ? value : fallback;
   };
+  /** « @compte » tiré de l'adresse (tiktok.com/@x, youtube.com/@x), sinon le nom du réseau. */
+  const handle = (href: string, fallback: string) => href.match(/\/(@[\w.-]+)/)?.[1] ?? fallback;
   const lines = (value: string) => value.split(",").map((line) => line.trim()).filter(Boolean);
   const tsa = site.tunisianSecurityAcademy;
   const phone2 = text("phone2", site.phone2.label);
@@ -81,6 +88,8 @@ export function contactsFrom(settings: Record<string, unknown>): Contacts {
     facebook: { label: site.facebook.label, href: facebook, videos: facebook === site.facebook.href ? site.facebook.videos : facebook },
     instagram: { label: instagram === site.instagram.href ? site.instagram.label : `@${instagram.replace(/\/+$/, "").split("/").pop()}`, href: instagram },
     linkedin: { label: site.linkedin.label, href: link("linkedin", site.linkedin.href) },
+    tiktok: { label: handle(link("tiktok", ""), "TikTok"), href: link("tiktok", "") },
+    youtube: { label: handle(link("youtube", ""), "YouTube"), href: link("youtube", "") },
     approval: text("approval", site.approval),
     documents: {
       rules: link("rulesUrl", site.documents.rules),

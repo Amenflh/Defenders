@@ -7,7 +7,7 @@ import { z } from "zod";
 import { config } from "../../config.js";
 import { blobUploadSchema } from "../../lib/blob.js";
 import { BadRequestError, ForbiddenError, HttpError, NotFoundError, ValidationError } from "../../lib/errors.js";
-import { requireAdmin, requireAuth } from "../../middlewares/auth.js";
+import { requirePermission, requireAuth } from "../../middlewares/auth.js";
 import { validate } from "../../middlewares/validate.js";
 import * as service from "./resources.service.js";
 
@@ -49,7 +49,7 @@ const receive: RequestHandler = (req, res, next) =>
 
 /** /api/admin/resources — gestion des supports (admin). */
 export const adminResourceRoutes = Router();
-adminResourceRoutes.use(requireAdmin);
+adminResourceRoutes.use(requirePermission("ressources"));
 adminResourceRoutes.get("/", async (_req, res) => {
   res.json({ resources: await service.listForAdmin() });
 });

@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { apiFetch } from "@/lib/session";
+import { apiFetch, teamLoginUrl } from "@/lib/session";
 import type { SecurityQuote } from "./SecurityQuotesManager";
 
 export type AdminContact = {
@@ -22,7 +22,7 @@ export type AdminContact = {
 /** Lecture admin partagée entre le cadre (compteurs, notifications) et le tableau de bord : un seul appel par requête. */
 async function get<T>(path: string): Promise<T | null> {
   const res = await apiFetch(path).catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin"));
   return res?.ok ? ((await res.json()) as T) : null;
 }
 

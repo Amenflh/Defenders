@@ -286,6 +286,8 @@ export const en: Dictionary = {
       securityEmail: "Security Protection email",
       facebook: "Facebook",
       instagram: "Instagram",
+      tiktok: "TikTok",
+      youtube: "YouTube",
     },
   },
   form: {

@@ -21,6 +21,8 @@ import { followUpMessage, whatsappHref } from "@/lib/contact-links";
 import { toCsv } from "@/lib/csv";
 import type { AdminStats } from "./actions";
 import { saveSettingsAction } from "./actions";
+import { AdStats } from "./AdStats";
+import { metaPixelId } from "@/lib/meta-pixel";
 
 type Formation = { id: number; slug: string; name: string };
 type CmsItem = Entry & { section: string };
@@ -240,7 +242,7 @@ function SettingsManager({ initialSettings = {} }: { initialSettings?: Record<st
   // Aperçu : seulement quand quelque chose a changé depuis l'ouverture.
   const [opened] = useState(() => JSON.stringify([values, homepageSections]));
   const dirty = opened !== JSON.stringify([values, homepageSections]);
-  const [group, setGroup] = useState<"accueil" | "contact" | "identite" | "coordonnees" | "tsa" | "documents" | "legal">("accueil");
+  const [group, setGroup] = useState<"accueil" | "contact" | "identite" | "coordonnees" | "tsa" | "documents" | "legal" | "meta">("accueil");
   const [legalKey, setLegalKey] = useState<"mentions" | "privacy" | "cookies">("mentions");
   const moveHomepageSection = (index: number, offset: -1 | 1) => {
     setOk(null);
@@ -262,7 +264,7 @@ function SettingsManager({ initialSettings = {} }: { initialSettings?: Record<st
     <div>
       <div className="mb-6"><p className="eyebrow text-gold">Configuration du site</p><h2 className="mt-2 font-display text-2xl uppercase text-bone">Paramètres & footer</h2></div>
       <div className="mb-6 flex flex-wrap gap-2 border-b border-line pb-4">
-        {([["accueil", "Zones & ordre accueil"], ["contact", "Fenêtre Nous contacter"], ["identite", "Identité"], ["coordonnees", "Coordonnées"], ["tsa", "Coordonnées TSA"], ["documents", "Documents"], ["legal", "Pages légales"]] as const).map(([key, label]) => (
+        {([["accueil", "Zones & ordre accueil"], ["contact", "Fenêtre Nous contacter"], ["identite", "Identité"], ["coordonnees", "Coordonnées"], ["tsa", "Coordonnées TSA"], ["documents", "Documents"], ["legal", "Pages légales"], ["meta", "Meta & publicités"]] as const).map(([key, label]) => (
           <button key={key} onClick={() => setGroup(key)} className={`border px-4 py-2 text-xs uppercase tracking-wider ${group === key ? "border-gold bg-gold text-ink" : "border-line text-mist hover:text-bone"}`}>{label}</button>
         ))}
       </div>
@@ -280,6 +282,16 @@ function SettingsManager({ initialSettings = {} }: { initialSettings?: Record<st
               <textarea data-setting={legalKey} rows={18} value={values[legalKey]} onChange={(event) => { setOk(null); setValues((old) => ({ ...old, [legalKey]: event.target.value })); }} className="block w-full resize-y border border-line bg-ink-2 px-4 py-4 leading-relaxed text-bone outline-none focus:border-gold" />
               <span className="mt-2 block text-xs text-mist">Le texte actuellement publié est préchargé ici. Modifiez-le puis enregistrez pour mettre à jour la page publique.</span>
             </label>
+          </div>
+        ) : group === "meta" ? (
+          <div className="max-w-3xl space-y-4">
+            <label className="block text-sm text-mist">
+              <span className="mb-2 block font-medium text-bone">Identifiant du Pixel Meta</span>
+              <input data-setting="metaPixelId" inputMode="numeric" placeholder="ex. 123456789012345" value={values.metaPixelId ?? ""} onChange={(event) => { setOk(null); setValues((old) => ({ ...old, metaPixelId: event.target.value.replace(/\s/g, "") })); }} className="block w-full border border-line bg-ink-2 px-3 py-3 text-bone outline-none focus:border-gold" />
+              {values.metaPixelId && !metaPixelId(values.metaPixelId) && <span role="alert" className="mt-2 block text-xs text-red-300">L&apos;identifiant ne contient que des chiffres (8 à 20).</span>}
+              <span className="mt-2 block text-xs text-mist">Events Manager › Sources de données › votre Pixel : copiez l&apos;identifiant. Le site envoie alors « PageView » à chaque page et « Lead » à chaque demande d&apos;information, inscription ou devis. Vide : aucun suivi. Les visites de l&apos;équipe connectée ne sont pas comptées. Les pages Cookies et Confidentialité le mentionnent alors automatiquement.</span>
+            </label>
+            <AdStats />
           </div>
         ) : group === "accueil" ? (
           <div className="max-w-3xl">

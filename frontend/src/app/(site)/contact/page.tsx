@@ -54,7 +54,9 @@ export default async function ContactPage({ searchParams }: PageProps<"/contact"
     { icon: "mail" as const, label: L.securityEmail, value: contacts.securityEmail.label, href: contacts.securityEmail.href },
     { icon: "facebook" as const, label: L.facebook, value: contacts.facebook.label, href: contacts.facebook.href, external: true },
     { icon: "instagram" as const, label: L.instagram, value: contacts.instagram.label, href: contacts.instagram.href, external: true },
-  ];
+    { icon: "tiktok" as const, label: L.tiktok, value: contacts.tiktok.label, href: contacts.tiktok.href, external: true },
+    { icon: "youtube" as const, label: L.youtube, value: contacts.youtube.label, href: contacts.youtube.href, external: true },
+  ].filter((row) => row.href);
 
   return (
     <>

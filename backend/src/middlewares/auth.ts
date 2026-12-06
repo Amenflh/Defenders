@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import type { Role } from "../generated/prisma/client.js";
 import { ForbiddenError, UnauthorizedError } from "../lib/errors.js";
+import type { Permission } from "../lib/permissions.js";
 import { findUserByToken, type PublicUser } from "../modules/auth/auth.service.js";
 
 declare module "express-serve-static-core" {
@@ -43,3 +44,17 @@ export function requireRole(...roles: Role[]): RequestHandler {
 }
 
 export const requireAdmin = requireRole("admin");
+
+/** Administrateur ou membre de l'équipe (lecture des réglages communs à tout l'admin). */
+export const requireTeam = requireRole("admin", "staff");
+
+/** Administrateur, ou membre de l'équipe qui a au moins un de ces droits. */
+export function requirePermission(...permissions: Permission[]): RequestHandler {
+  return async (req, res, next) => {
+    await requireAuth(req, res, () => undefined);
+    const user = req.user;
+    const allowed = user?.role === "admin" || (user?.role === "staff" && permissions.some((p) => user.permissions.includes(p)));
+    if (!allowed) throw new ForbiddenError("Accès non autorisé pour ce compte");
+    next();
+  };
+}

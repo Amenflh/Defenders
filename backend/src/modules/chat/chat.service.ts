@@ -123,6 +123,35 @@ export async function listConversations() {
   }));
 }
 
+/**
+ * Conversations Messenger venues des publicités « Envoyer un message », par publicité :
+ * nombre de conversations, combien ont reçu une réponse de l'équipe, première et dernière.
+ */
+export async function adStats() {
+  const [ads, totals] = await Promise.all([
+    prisma.$queryRaw<{ adId: string; adTitle: string | null; conversations: bigint; replied: bigint; firstAt: Date; lastAt: Date }[]>`
+      SELECT c.source_ad_id AS "adId",
+             MAX(c.source_ad_title) AS "adTitle",
+             COUNT(*)::bigint AS conversations,
+             COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = c.id AND m.sender = 'admin'))::bigint AS replied,
+             MIN(c.created_at) AS "firstAt",
+             MAX(c.last_message_at) AS "lastAt"
+      FROM conversations c
+      WHERE c.channel = 'messenger' AND c.source_ad_id IS NOT NULL
+      GROUP BY c.source_ad_id
+      ORDER BY conversations DESC, "lastAt" DESC
+      LIMIT 100`,
+    prisma.$queryRaw<{ messenger: bigint; fromAds: bigint }[]>`
+      SELECT COUNT(*)::bigint AS messenger, COUNT(c.source_ad_id)::bigint AS "fromAds"
+      FROM conversations c WHERE c.channel = 'messenger'`,
+  ]);
+  return {
+    messengerConversations: Number(totals[0]?.messenger ?? 0),
+    fromAds: Number(totals[0]?.fromAds ?? 0),
+    ads: ads.map((row) => ({ ...row, conversations: Number(row.conversations), replied: Number(row.replied) })),
+  };
+}
+
 export async function adminUnreadTotal(): Promise<number> {
   const rows = await prisma.$queryRaw<{ total: bigint }[]>`
     SELECT COUNT(*)::bigint AS total

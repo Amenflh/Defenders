@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { apiFetch } from "@/lib/session";
+import { apiFetch, teamLoginUrl } from "@/lib/session";
 import { MediaCard, type AdminMedia } from "./MediaCard";
 import { MediaLinkForm, MediaUploader } from "./MediaUploader";
 import { ACADEMIES, ACADEMY_NAME, MEDIA_CATEGORIES } from "@/lib/academies";
@@ -29,7 +29,7 @@ export default async function AdminMediaPage({ searchParams }: PageProps<"/admin
     apiFetch(`/api/admin/media${filter ? `?type=${filter}` : ""}`).catch(() => null),
     apiFetch("/api/admin/formations").catch(() => null),
   ]);
-  if (mediaRes?.status === 401) redirect("/login?next=/admin/medias");
+  if (mediaRes?.status === 401) redirect(teamLoginUrl("/admin/medias"));
   const all = mediaRes?.ok ? ((await mediaRes.json()) as { media: AdminMedia[] }).media : null;
   const media = all?.filter((m) => (!academy || m.academy === academy || m.academy === null) && (!category || m.category === category)) ?? null;
   const formations = formationsRes?.ok

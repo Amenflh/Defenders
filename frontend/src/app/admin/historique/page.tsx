@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { apiFetch } from "@/lib/session";
+import { apiFetch, teamLoginUrl } from "@/lib/session";
 import { EntryManager, type Entry } from "../EntryManager";
 import { historyFields } from "../entry-fields";
 
@@ -11,7 +11,7 @@ export default async function AdminHistoryPage() {
     apiFetch("/api/admin/history").catch(() => null),
     apiFetch("/api/admin/formations").catch(() => null),
   ]);
-  if (res?.status === 401) redirect("/login?next=/admin/historique");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin/historique"));
   const entries = res?.ok ? ((await res.json()) as { entries: Entry[] }).entries : null;
   const formations = formationsRes?.ok ? ((await formationsRes.json()) as { formations: { slug: string; name: string }[] }).formations.map(({ slug, name }) => ({ slug, name })) : [];
 

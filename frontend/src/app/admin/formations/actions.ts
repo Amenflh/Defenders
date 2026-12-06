@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { apiFetch } from "@/lib/session";
+import { apiFetch, teamLoginUrl } from "@/lib/session";
 import { formValues, toPayload } from "./payload";
 
 export type FormationFormState = {
@@ -29,7 +29,7 @@ export async function saveFormation(id: number | null, prev: FormationFormState,
     return { status: "error", message: "L'API ne répond pas. Réessayez dans un instant.", values, attempt };
   }
 
-  if (res.status === 401) redirect(`/login?next=/admin/formations`);
+  if (res.status === 401) redirect(teamLoginUrl("/admin/formations"));
   const data = (await res.json().catch(() => ({}))) as { formation?: { id: number; slug: string }; error?: string; errors?: FormationFormState["errors"] };
 
   if (!res.ok) {
@@ -51,7 +51,7 @@ export async function saveFormation(id: number | null, prev: FormationFormState,
 /** Publier, repasser en brouillon ou archiver depuis la liste. */
 export async function setFormationStatus(id: number, status: "draft" | "published" | "archived") {
   const res = await apiFetch(`/api/admin/formations/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }).catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin/formations");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin/formations"));
   revalidatePath("/admin/formations");
   revalidatePath("/", "layout");
   return { ok: !!res?.ok };
@@ -59,7 +59,7 @@ export async function setFormationStatus(id: number, status: "draft" | "publishe
 
 export async function deleteFormation(id: number): Promise<{ ok: boolean; message?: string }> {
   const res = await apiFetch(`/api/admin/formations/${id}`, { method: "DELETE" }).catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin/formations");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin/formations"));
   if (!res) return { ok: false, message: "L'API ne répond pas." };
   if (!res.ok) return { ok: false, message: ((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Suppression impossible." };
   revalidatePath("/admin/formations");

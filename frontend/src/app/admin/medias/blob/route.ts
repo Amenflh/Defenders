@@ -1,4 +1,5 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { can } from "@/lib/permissions";
 import { getCurrentUser } from "@/lib/session";
 import { BLOB_KINDS, type BlobKind } from "../../blobKinds";
 
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
       request,
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         const user = await getCurrentUser();
-        if (!user || user === "unavailable" || user.role !== "admin") throw new Error("Authentification requise");
+        if (!user || user === "unavailable" || !(can(user, "contenu") || can(user, "ressources") || can(user, "parametres"))) throw new Error("Authentification requise");
         const kind = clientPayload as BlobKind;
         const rule = BLOB_KINDS[kind];
         if (!rule || !pathname.startsWith(`${rule.folder}/`)) throw new Error("Type de média invalide");

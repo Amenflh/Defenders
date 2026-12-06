@@ -21,10 +21,13 @@ export default async function AdminPage() {
     load<{ items: Props["cms"] }>("/api/admin/cms/all"),
   ]);
 
+  // Sans le droit « contenu », noms des formations depuis la liste publique (demandes, ressources).
+  const formationList = formations?.formations ?? (await load<{ formations: Props["formations"] }>("/api/formations"))?.formations ?? [];
+
   return (
     <AdminDashboard
       stats={stats}
-      formations={formations?.formations ?? []}
+      formations={formationList}
       cms={cms?.items ?? []}
       contacts={contacts}
       securityQuotes={quotes ?? []}

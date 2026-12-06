@@ -2,13 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { apiFetch } from "@/lib/session";
+import { apiFetch, teamLoginUrl } from "@/lib/session";
 
 type Result = { ok: boolean; message?: string };
 
 async function call(path: string, init: RequestInit): Promise<Result> {
   const res = await apiFetch(path, init).catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin/medias");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin/medias"));
   if (!res) return { ok: false, message: "L'API ne répond pas." };
   if (!res.ok) {
     const data = (await res.json().catch(() => ({}))) as { error?: string; errors?: Record<string, string[]> };
@@ -43,4 +43,9 @@ export async function deleteMedia(id: number) {
 export async function refreshMedia() {
   revalidatePath("/admin/medias");
   revalidatePath("/", "layout");
+}
+
+/** Adresse de connexion de l'équipe (réglable en production), pour une session expirée pendant un envoi. */
+export async function teamLoginUrlAction(next: string): Promise<string> {
+  return teamLoginUrl(next);
 }

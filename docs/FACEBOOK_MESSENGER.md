@@ -37,6 +37,17 @@ Prérequis : être **administrateur de la page** Defenders (avec un accès compl
 3. **Generate** à côté de la page → copier le jeton : c'est `MESSENGER_PAGE_ACCESS_TOKEN`.
    Il n'est affiché qu'une fois ; en cas de perte, en générer un nouveau.
 
+**Recommandé : jeton d'un utilisateur système.** Le jeton ci-dessus dépend du compte Facebook qui l'a
+généré : il cesse de fonctionner si cette personne change de mot de passe ou quitte la page. Pour un
+jeton qui ne dépend de personne :
+
+1. business.facebook.com → **Paramètres de l'entreprise → Utilisateurs → Utilisateurs système** →
+   **Ajouter** (rôle *Admin*).
+2. **Ajouter des éléments** : la page Defenders (contrôle total) et l'application `Defenders Website`.
+3. **Générer un nouveau jeton** → application `Defenders Website`, expiration **Jamais**, autorisations
+   `pages_messaging`, `pages_manage_metadata`, `pages_read_engagement`, `pages_show_list`.
+4. Utiliser ce jeton comme `MESSENGER_PAGE_ACCESS_TOKEN`.
+
 ## 3. Mettre les variables dans Vercel
 
 vercel.com → projet **defenders-api** → **Settings → Environment Variables** → environnement **Production** :
@@ -86,6 +97,10 @@ Tant que l'application est en mode **Development**, seuls les comptes ayant un r
 
 Comptez de quelques jours à deux semaines pour la revue Meta.
 
+Avant la revue, vérifier la **page Confidentialité** (adresse donnée à Meta) : elle doit dire quelles
+données sont reçues de Messenger et à quoi elles servent. Si elle a été personnalisée dans l'admin
+(Paramètres › Pages légales), y ajouter une phrase sur les messages reçus de la page Facebook.
+
 ## 7. Publicités « Envoyer un message »
 
 Aucun code à ajouter : l'abonnement `messaging_referrals` suffit. Le site enregistre l'identifiant et le
@@ -98,8 +113,40 @@ titre de la publicité d'où vient la conversation.
    « Quels prix ? »…). Les clics sur ces réponses arrivent aussi sur le site.
 
 Les messages issus des publicités arrivent dans la même boîte de réception que les autres.
+**Admin › Paramètres & footer › Meta & publicités** montre, pour chaque publicité, le nombre de
+conversations apportées et combien ont reçu une réponse.
+
+## 8. Pixel Meta (mesure des publicités sur le site)
+
+Aucune variable dans Vercel : tout se règle dans l'admin.
+
+1. business.facebook.com → **Events Manager** → **Connecter des sources de données → Web → Pixel Meta**
+   (nom : `Defenders`). Copier l'**identifiant** (15 à 16 chiffres).
+2. Site : **Admin › Paramètres & footer › Meta & publicités** → coller l'identifiant → **Enregistrer**.
+   Le site envoie alors `PageView` à chaque page et `Lead` à chaque demande d'information, inscription
+   ou devis. Les visites de l'équipe connectée ne sont pas comptées. Les pages Cookies et
+   Confidentialité mentionnent le Pixel automatiquement (sauf texte personnalisé qui en parle déjà).
+3. Vérifier : Events Manager → le Pixel → **Tester les événements** → ouvrir le site dans un navigateur
+   où l'on n'est pas connecté à l'admin → les `PageView` arrivent en quelques secondes ; envoyer une
+   demande de test → `Lead`.
+4. **Paramètres de l'entreprise → Sécurité de la marque → Domaines** : ajouter et vérifier le domaine
+   du site (nécessaire pour configurer les événements et pour les campagnes de conversion).
+5. Ads Manager : campagne **Leads** ou **Ventes** → objectif de conversion **Lead** sur le Pixel
+   `Defenders`.
+
+## 9. Qui répond aux messages
+
+Les messages se lisent et se traitent dans **/admin › Messages**. L'administrateur peut donner cet
+accès à un membre de l'équipe : **Admin › Comptes de l'équipe** → droit **Messages** (rôle prêt à
+l'emploi « Chargé(e) clientèle » : messages, demandes, devis).
 
 ## Règles Meta à connaître
+
+- **Nom de domaine** : si le site passe sur son propre domaine, mettre à jour la **Callback URL** du
+  webhook et la **Privacy Policy URL** de l'application avec la nouvelle adresse.
+- **Répondre jusqu'à 7 jours** : Meta propose l'étiquette « Human Agent » (autorisation
+  `human_agent`, soumise à la revue de l'application). Le site ne l'utilise pas encore : au-delà de
+  24 h, répondre depuis Meta Business Suite.
 
 - **Fenêtre de 24 heures** : la page ne peut répondre librement que dans les 24 h qui suivent le dernier
   message du client. Au-delà, l'envoi est refusé par Meta.

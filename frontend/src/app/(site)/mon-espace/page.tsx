@@ -39,7 +39,7 @@ const PAYMENT_TONES: Record<string, string> = {
 export default async function MonEspacePage({ searchParams }: PageProps<"/mon-espace">) {
   const user = await getCurrentUser();
   if (user === null) redirect("/login?next=/mon-espace");
-  if (user !== "unavailable" && user.role === "admin") redirect("/admin");
+  if (user !== "unavailable" && user.role !== "client") redirect("/admin");
   const { paiement } = await searchParams;
   const { locale } = await getDictionary();
   const A = accountDictionaries[locale];

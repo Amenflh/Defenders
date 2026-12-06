@@ -285,6 +285,8 @@ export const fr = {
       securityEmail: "E-mail Security Protection",
       facebook: "Facebook",
       instagram: "Instagram",
+      tiktok: "TikTok",
+      youtube: "YouTube",
     },
   },
   form: {

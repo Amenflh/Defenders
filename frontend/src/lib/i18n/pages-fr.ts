@@ -389,6 +389,12 @@ export const pagesFr = {
       rightsTitle: "Vos droits",
       rights: "Vous pouvez demander l'accès, la rectification ou la suppression des données vous concernant en écrivant à",
     },
+    /** Ajouté aux pages Cookies et Confidentialité quand un Pixel Meta est saisi dans l'admin. */
+    metaPixel: {
+      title: "Mesure des publicités (Meta Pixel)",
+      body: "Le site utilise le Pixel de Meta (Facebook, Instagram) pour mesurer l'efficacité de ses publicités : pages vues et envoi d'un formulaire (demande d'information, inscription, devis). Meta peut déposer des cookies et associer ces informations à votre compte Facebook ou Instagram selon sa propre politique de confidentialité. Vous pouvez bloquer ces cookies depuis votre navigateur ou gérer vos préférences publicitaires dans les paramètres de votre compte Meta.",
+      necessary: "Le site mémorise votre langue, votre thème d'affichage (clair ou sombre) et, si vous êtes connecté, votre session.",
+    },
     cookies: {
       title: "Cookies",
       description: "Informations sur l'utilisation des cookies sur le site Defenders Academy.",
@@ -406,7 +412,7 @@ export const pagesFr = {
     loginMeta: "Connexion",
     welcome: "Bienvenue",
     loginTitle: "Connexion",
-    loginText: "Connectez-vous pour découvrir nos formations et vous inscrire. Les administrateurs accèdent à leur tableau de bord avec le même formulaire.",
+    loginText: "Connectez-vous pour suivre vos inscriptions, vos paiements et échanger avec l'équipe.",
     noAccount: "Pas encore de compte ?",
     createClient: "Créer un compte client",
     email: "E-mail",
@@ -424,5 +430,18 @@ export const pagesFr = {
     passwordHint: "8 caractères minimum, avec au moins une lettre et un chiffre.",
     creating: "Création…",
     create: "Créer mon compte",
+    errors: {
+      missing: "Saisissez votre e-mail et votre mot de passe.",
+      invalid: "E-mail ou mot de passe incorrect.",
+      tooMany: "Trop de tentatives. Réessayez dans 15 minutes.",
+      unavailable: "Service indisponible. Réessayez dans un instant.",
+      mismatch: "Les mots de passe ne correspondent pas.",
+      tooManyAccounts: "Trop de comptes créés depuis cette connexion. Réessayez plus tard.",
+      name: "Le nom doit contenir entre 2 et 80 caractères.",
+      email: "Adresse e-mail invalide.",
+      emailTaken: "Un compte existe déjà avec cet e-mail.",
+      phone: "Numéro de téléphone invalide.",
+      password: "8 caractères minimum, avec au moins une lettre et un chiffre.",
+    },
   },
 };

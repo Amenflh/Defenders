@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { apiFetch } from "@/lib/session";
+import { apiFetch, teamLoginUrl } from "@/lib/session";
 
 export async function updateStatusAction(id: string, status: string): Promise<{ ok: boolean }> {
   const res = await apiFetch(`/api/admin/contacts/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body: JSON.stringify({ status }),
   }).catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin"));
   revalidatePath("/admin");
   return { ok: !!res?.ok };
 }
@@ -22,7 +22,7 @@ export async function updateSecurityQuoteStatusAction(id: string, status: string
     console.error("[admin security quote status]", error);
     return null;
   });
-  if (res?.status === 401) redirect("/login?next=/admin");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin"));
   if (!res?.ok) return { ok: false };
   revalidatePath("/admin");
   return { ok: true };
@@ -33,7 +33,7 @@ export async function saveSettingsAction(key: string, value: Record<string, unkn
     method: "PUT",
     body: JSON.stringify(value),
   }).catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin"));
   revalidatePath("/", "layout");
   return { ok: !!res?.ok };
 }
@@ -66,6 +66,6 @@ export type AdminStats = {
 /** Statistiques du tableau de bord pour la période choisie (7, 30, 90 ou 365 jours). */
 export async function getStatsAction(days: number): Promise<AdminStats | null> {
   const res = await apiFetch(`/api/admin/stats?days=${encodeURIComponent(String(days))}`).catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin"));
   return res?.ok ? ((await res.json()) as AdminStats) : null;
 }

@@ -18,6 +18,7 @@ export const passwordSchema = z
 export const loginSchema = z.object({
   email: z.string().trim().pipe(z.email()),
   password: z.string().min(1).max(200),
+  audience: z.enum(["client", "team"]).optional(),
 });
 
 export const registerSchema = z.object({

@@ -22,7 +22,7 @@ const dockAccent: Partial<Record<NavKey, string>> = {
   security: "var(--color-gold)",
 };
 
-export type HeaderUser = { name: string; email: string; role: "admin" | "client" };
+export type HeaderUser = { name: string; email: string; role: "admin" | "staff" | "client" };
 
 export function Header({ user, identity = {} }: { user: HeaderUser | null; identity?: BrandIdentity }) {
   const pathname = usePathname();
@@ -103,21 +103,21 @@ export function Header({ user, identity = {} }: { user: HeaderUser | null; ident
             <SiteSearch className="flex h-10 min-w-10 justify-center sm:h-11 sm:min-w-11 2xl:px-3.5" />
             <LanguageSwitcher className="hidden md:flex" />
             <ThemeToggle className="hidden sm:grid" />
-            {user?.role !== "admin" && (
+            {(!user || user.role === "client") && (
               <Link href="/contact" className="btn btn-primary !rounded-full !px-3 !py-2.5 !text-[0.62rem] sm:!px-4 sm:!text-xs">
                 {t.common.register}
               </Link>
             )}
             {user && (
               <Link
-                href={user.role === "admin" ? "/admin" : "/mon-espace"}
-                title={user.role === "admin" ? t.common.admin : t.common.mySpace}
+                href={user.role !== "client" ? "/admin" : "/mon-espace"}
+                title={user.role !== "client" ? t.common.admin : t.common.mySpace}
                 className="hidden items-center gap-2.5 rounded-full border border-white/20 py-1 pr-4 pl-1 transition-colors hover:border-gold xl:flex"
               >
                 <span className="grid size-8 place-items-center rounded-full bg-gold font-display text-sm text-ink uppercase">
                   {user.name.trim().charAt(0)}
                 </span>
-                <span className="max-w-32 truncate text-sm">{user.role === "admin" ? t.common.admin : user.name.split(" ")[0]}</span>
+                <span className="max-w-32 truncate text-sm">{user.role !== "client" ? t.common.admin : user.name.split(" ")[0]}</span>
               </Link>
             )}
             <button

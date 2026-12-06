@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { apiFetch } from "@/lib/session";
+import { apiFetch, teamLoginUrl } from "@/lib/session";
 
 /** Contenus gérés par l'éditeur commun (EntryManager). */
 const ENDPOINTS = ["/api/admin/history", "/api/admin/trainers", "/api/admin/cms"] as const;
@@ -12,7 +12,7 @@ type Result = { ok: boolean; message?: string; errors?: Record<string, string[] 
 async function call(endpoint: EntryEndpoint, path: string, init: RequestInit): Promise<Result> {
   if (!ENDPOINTS.includes(endpoint)) return { ok: false, message: "Action inconnue." };
   const res = await apiFetch(`${endpoint}${path}`, init).catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin"));
   if (!res) return { ok: false, message: "L'API ne répond pas. Réessayez dans un instant." };
   if (!res.ok) {
     const data = (await res.json().catch(() => ({}))) as { error?: string; errors?: Result["errors"] };
@@ -34,7 +34,7 @@ export async function deleteEntryAction(endpoint: EntryEndpoint, id: number): Pr
 /** Textes du site modifiés : { fr: { chemin: texte }, en: {…}, ar: {…} }. */
 export async function saveTextsAction(value: Record<string, Record<string, string>>): Promise<Result> {
   const res = await apiFetch("/api/admin/settings/texts", { method: "PUT", body: JSON.stringify(value) }).catch(() => null);
-  if (res?.status === 401) redirect("/login?next=/admin/textes");
+  if (res?.status === 401) redirect(teamLoginUrl("/admin/textes"));
   if (!res?.ok) return { ok: false, message: "Enregistrement impossible. Réessayez." };
   revalidatePath("/", "layout");
   return { ok: true };
