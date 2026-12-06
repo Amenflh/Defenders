@@ -5,9 +5,11 @@ import { FloatingActions } from "@/components/FloatingActions";
 import { FloatingRegister } from "@/components/FloatingRegister";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { MetaPixel } from "@/components/MetaPixel";
 import { SocialRail } from "@/components/SocialRail";
 import { getCurrentUser } from "@/lib/session";
 import { getDictionary } from "@/lib/i18n/server";
+import { metaPixelId } from "@/lib/meta-pixel";
 import { ROUND_LOGO, brandIdentity, getContacts, getSiteSettings } from "@/lib/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,9 +29,12 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Site marketing public. Les layouts enfants protégent les espaces client et administrateur. */
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [user, settings, { t }, contacts] = await Promise.all([getCurrentUser(), getSiteSettings(), getDictionary(), getContacts()]);
-  const link = (key: "facebook" | "instagram" | "linkedin") => contacts[key].href;
+  const link = (key: "facebook" | "instagram" | "linkedin" | "tiktok" | "youtube") => contacts[key].href;
   const { logoUrl, brandName, brandDescriptor } = brandIdentity(settings);
   const identity = { logoUrl, brandName, brandDescriptor };
+  const isAdmin = user && user !== "unavailable" && user.role === "admin";
+  // Les visites de l'équipe ne faussent pas les statistiques des publicités.
+  const pixelId = isAdmin ? null : metaPixelId(settings.metaPixelId);
 
   return (
     <>
@@ -40,15 +45,18 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Footer />
       <AutoReveal />
       <CustomCursor />
+      {pixelId && <MetaPixel id={pixelId} />}
       <SocialRail
         label={t.floating.social}
         links={[
           { name: "facebook", label: "Facebook", href: link("facebook") },
           { name: "instagram", label: "Instagram", href: link("instagram") },
           { name: "linkedin", label: "LinkedIn", href: link("linkedin") },
+          { name: "tiktok", label: "TikTok", href: link("tiktok") },
+          { name: "youtube", label: "YouTube", href: link("youtube") },
         ]}
       />
-      {!(user && user !== "unavailable" && user.role === "admin") && <FloatingRegister />}
+      {!isAdmin && <FloatingRegister />}
       <FloatingActions
         viewer={
           user && user !== "unavailable"

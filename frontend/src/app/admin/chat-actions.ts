@@ -38,3 +38,15 @@ export async function replyAction(id: number, body: string): Promise<SendResult>
   }
   return { ok: false, error: "Réponse non envoyée. Réessayez." };
 }
+
+export type AdStatsData = {
+  messengerConversations: number;
+  fromAds: number;
+  ads: { adId: string; adTitle: string | null; conversations: number; replied: number; firstAt: string; lastAt: string }[];
+};
+
+/** Conversations Messenger venues des publicités, par publicité. */
+export async function getAdStatsAction(): Promise<AdStatsData | null> {
+  const res = await adminFetch("/api/admin/chat/ads");
+  return res?.ok ? ((await res.json()) as AdStatsData) : null;
+}

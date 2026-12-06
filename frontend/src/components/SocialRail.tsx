@@ -1,6 +1,6 @@
 import { Icon } from "./Icon";
 
-type SocialLink = { name: "facebook" | "instagram" | "linkedin"; label: string; href: string };
+type SocialLink = { name: "facebook" | "instagram" | "linkedin" | "tiktok" | "youtube"; label: string; href: string };
 
 /**
  * Barre verticale de réseaux sociaux collée au bord de la page (bord gauche, droit en arabe).

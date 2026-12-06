@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { PhoneField } from "@/components/PhoneField";
 import { RulesAgreement } from "@/components/RulesAgreement";
 import { useI18n } from "@/lib/i18n/client";
+import { trackMeta } from "@/lib/meta-pixel";
 import { submitContact, type ContactFields, type ContactState } from "./actions";
 
 const DEFAULT_TRAININGS: { value: string; label: string; dot: string }[] = [
@@ -52,6 +53,10 @@ export function ContactForm({
   useEffect(() => {
     if (state.status !== "idle") statusRef.current?.focus();
   }, [state]);
+
+  useEffect(() => {
+    if (state.status === "success") trackMeta("Lead", { content_name: variant === "inquiry" ? "Demande d'information" : "Inscription" });
+  }, [state, variant]);
 
   useEffect(() => {
     if (variant === "reservation" && state.status === "success") {

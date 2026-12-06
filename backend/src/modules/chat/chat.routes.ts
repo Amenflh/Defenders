@@ -21,5 +21,6 @@ export const adminChatRoutes = Router();
 adminChatRoutes.use(requireAdmin);
 adminChatRoutes.get("/", controller.inbox);
 adminChatRoutes.get("/unread", controller.adminUnread);
+adminChatRoutes.get("/ads", controller.ads);
 adminChatRoutes.get("/:id", validate({ params: conversationParamsSchema, query: afterQuerySchema }, notFound), controller.thread);
 adminChatRoutes.post("/:id", validate({ params: conversationParamsSchema }, notFound), validate({ body: sendMessageSchema }), controller.reply);

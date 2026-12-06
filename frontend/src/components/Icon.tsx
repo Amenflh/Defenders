@@ -34,6 +34,13 @@ const paths = {
       <path d="M8 10.5V16M8 7.6v.01M11.5 16v-5.5M11.5 13a2.5 2.5 0 015 0v3" />
     </>
   ),
+  tiktok: <path d="M14 3v11.5a3.5 3.5 0 11-3.5-3.5M14 3c.4 2.6 2.2 4.4 5 4.6" />,
+  youtube: (
+    <>
+      <rect x="2.5" y="5.5" width="19" height="13" rx="3.5" />
+      <path d="M10 9.2v5.6l4.8-2.8L10 9.2z" />
+    </>
+  ),
   shield:<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   calendar: (

@@ -45,6 +45,10 @@ export const inbox: RequestHandler = async (_req, res) => {
   res.json({ conversations, unread });
 };
 
+export const ads: RequestHandler = async (_req, res) => {
+  res.json(await service.adStats());
+};
+
 export const adminUnread: RequestHandler = async (_req, res) => {
   res.json({ unread: await service.adminUnreadTotal() });
 };

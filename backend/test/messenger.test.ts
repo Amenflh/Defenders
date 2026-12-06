@@ -129,4 +129,17 @@ describe("messagerie reliée à la page Facebook (Messenger)", () => {
     assert.match(res.body.error, /24 h/);
     assert.equal(graphCalls.length, before, "rien n'est envoyé à Facebook");
   });
+
+  it("statistiques des publicités : conversations et réponses par publicité, réservées à l'équipe", async () => {
+    assert.equal((await api("/api/admin/chat/ads")).status, 401);
+    const res = await api("/api/admin/chat/ads", { token: await adminToken() });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.messengerConversations, 1);
+    assert.equal(res.body.fromAds, 1);
+    assert.equal(res.body.ads.length, 1);
+    assert.equal(res.body.ads[0].adId, "120200000000001");
+    assert.equal(res.body.ads[0].adTitle, "Formation Pilates – Inscriptions ouvertes");
+    assert.equal(res.body.ads[0].conversations, 1);
+    assert.equal(res.body.ads[0].replied, 1);
+  });
 });

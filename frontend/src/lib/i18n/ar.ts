@@ -286,6 +286,8 @@ export const ar: Dictionary = {
       securityEmail: "بريد Security Protection",
       facebook: "فيسبوك",
       instagram: "إنستغرام",
+      tiktok: "تيك توك",
+      youtube: "يوتيوب",
     },
   },
   form: {
