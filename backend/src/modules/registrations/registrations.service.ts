@@ -18,12 +18,15 @@ export type RegistrationDto = {
   availability: string;
   message: string;
   status: RegistrationStatus;
+  /** « site » ou « facebook » (formulaire instantané d'une publicité). */
+  source: string;
+  sourceAd: string | null;
 };
 
 const include = { formations: { select: { formation: { select: { slug: true, position: true } } } } } satisfies Prisma.RegistrationInclude;
 type Row = Prisma.RegistrationGetPayload<{ include: typeof include }>;
 
-function toDto({ formations, userId: _userId, referrerId: _referrer, referralRewardGrantedAt: _reward, rulesAcceptedAt: _rules, ...r }: Row): RegistrationDto {
+export function toRegistrationDto({ formations, userId: _userId, referrerId: _referrer, referralRewardGrantedAt: _reward, rulesAcceptedAt: _rules, externalId: _external, ...r }: Row): RegistrationDto {
   const trainings = formations.map((f) => f.formation).sort((a, b) => a.position - b.position).map((f) => f.slug);
   return { ...r, trainings };
 }
@@ -44,7 +47,7 @@ export async function createRegistration(input: CreateRegistrationInput, userId?
     data: { ...data, userId, referrerId, rulesAcceptedAt: rulesAccepted ? new Date() : null, formations: { create: formations.map((f) => ({ formationId: f.id })) } },
     include,
   });
-  return toDto(row);
+  return toRegistrationDto(row);
 }
 
 /** Liste admin : demandes (filtrables par statut) + compteurs par statut. */
@@ -54,18 +57,18 @@ export async function listRegistrations(status?: RegistrationStatus) {
     prisma.registration.groupBy({ by: ["status"], _count: { _all: true } }),
   ]);
   return {
-    contacts: rows.map(toDto),
+    contacts: rows.map(toRegistrationDto),
     counts: Object.fromEntries(groups.map((g) => [g.status, g._count._all])) as Record<string, number>,
   };
 }
 
 export async function listRegistrationsForUser(userId: number): Promise<RegistrationDto[]> {
   const rows = await prisma.registration.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, include });
-  return rows.map(toDto);
+  return rows.map(toRegistrationDto);
 }
 
 export async function updateRegistrationStatus(id: string, status: RegistrationStatus): Promise<RegistrationDto> {
   const exists = await prisma.registration.count({ where: { id } });
   if (!exists) throw new NotFoundError("Demande introuvable");
-  return toDto(await prisma.registration.update({ where: { id }, data: { status }, include }));
+  return toRegistrationDto(await prisma.registration.update({ where: { id }, data: { status }, include }));
 }

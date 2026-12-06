@@ -41,7 +41,7 @@ export function SecurityQuoteForm({ copy }: { copy: SecurityQuoteCopy }) {
 
   useEffect(() => {
     if (state.status !== "idle") statusRef.current?.focus();
-    if (state.status === "success") trackMeta("Lead", { content_name: "Devis sécurité" });
+    if (state.status === "success") trackMeta("Lead", { content_name: "Devis sécurité" }, state.metaEventId);
   }, [state]);
 
   if (state.status === "success") {

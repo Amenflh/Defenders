@@ -121,7 +121,7 @@ describe("messagerie reliée à la page Facebook (Messenger)", () => {
   });
 
   it("refuse de répondre plus de 24 h après le dernier message du contact", async () => {
-    const conversation = await prisma.conversation.findUniqueOrThrow({ where: { messengerPsid: PSID } });
+    const conversation = await prisma.conversation.findUniqueOrThrow({ where: { channel_messengerPsid: { channel: "messenger", messengerPsid: PSID } } });
     await prisma.conversation.update({ where: { id: conversation.id }, data: { lastInboundAt: new Date(Date.now() - 25 * 3600 * 1000) } });
     const before = graphCalls.length;
     const res = await api(`/api/admin/chat/${conversation.id}`, { method: "POST", token: await adminToken(), body: { body: "Toujours intéressé ?" } });

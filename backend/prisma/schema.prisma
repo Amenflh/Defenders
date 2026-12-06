@@ -244,6 +244,12 @@ model Registration {
   referralRewardGrantedAt DateTime?          @map("referral_reward_granted_at") @db.Timestamptz(6)
   /// Date à laquelle le candidat a confirmé avoir lu le règlement intérieur.
   rulesAcceptedAt         DateTime?          @map("rules_accepted_at") @db.Timestamptz(6)
+  /// Origine : « site » (formulaire) ou « facebook » (formulaire instantané d'une publicité, Lead Ads).
+  source                  String             @default("site")
+  /// Identifiant du prospect chez Facebook (leadgen_id) : évite les doublons quand le webhook est renvoyé.
+  externalId              String?            @unique @map("external_id")
+  /// Publicité / formulaire d'origine (Lead Ads).
+  sourceAd                String?            @map("source_ad")
 
   user       User?                   @relation("RegistrationOwner", fields: [userId], references: [id], onDelete: SetNull)
   referrer   User?                   @relation("RegistrationReferrer", fields: [referrerId], references: [id], onDelete: SetNull)
@@ -393,6 +399,8 @@ enum ChatSender {
 enum ChatChannel {
   site
   messenger
+  instagram
+  whatsapp
 }
 
 /// Une conversation par compte client, partagée par toute l'équipe admin.
@@ -402,8 +410,8 @@ model Conversation {
   channel       ChatChannel @default(site)
   /// Compte client (canal « site » uniquement).
   userId        Int?        @unique @map("user_id")
-  /// Identifiant du contact pour la page (PSID Messenger, canal « messenger » uniquement).
-  messengerPsid String?     @unique @map("messenger_psid")
+  /// Identifiant du contact chez Meta : PSID (Messenger), IGSID (Instagram) ou numéro WhatsApp (wa_id).
+  messengerPsid String?     @map("messenger_psid")
   /// Nom affiché du contact Messenger (profil Facebook, lu à la première réception).
   contactName   String      @default("") @map("contact_name")
   /// Publicité d'origine (clic sur « Envoyer un message » d'une publicité).
@@ -420,6 +428,7 @@ model Conversation {
   user     User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages ChatMessage[]
 
+  @@unique([channel, messengerPsid])
   @@index([lastMessageAt(sort: Desc)])
   @@map("conversations")
 }

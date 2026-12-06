@@ -75,7 +75,10 @@ Spécification brute : `/api/docs/openapi.json`. En production, activer avec `AP
 | POST | `/api/auth/register` | Création d'un compte client → JWT |
 | POST | `/api/auth/login` | Connexion → JWT (5 échecs / 15 min / IP) ; `audience` : `client` (refuse l'équipe) ou `team` (refuse les clients) |
 | GET · POST · PATCH · DELETE | `/api/admin/team[/:id]` | Comptes de l'équipe, rôle, droits, mot de passe (administrateur ; toujours un administrateur) |
-| GET | `/api/admin/chat/ads` | Conversations Messenger venues des publicités, par publicité (droit messages) |
+| GET | `/api/admin/chat/ads` | Conversations Messenger / Instagram / WhatsApp venues des publicités, par publicité (droit messages) |
+| GET | `/api/admin/meta/status` | Liaisons avec Meta reliées ou non (jamais les valeurs) |
+| GET | `/api/admin/meta/insights?days=7\|30\|90` | Dépense et résultats des campagnes publicitaires (droit statistiques) |
+| POST | `/api/admin/meta/formations/:id/publish` | Publie la formation sur la page Facebook (droit contenu) |
 | GET | `/api/auth/me` | Utilisateur connecté (avec son rôle) |
 | POST | `/api/auth/logout` | Révoque la session |
 | GET | `/api/me/inscriptions` | Inscriptions du client connecté |
@@ -90,7 +93,8 @@ Spécification brute : `/api/docs/openapi.json`. En production, activer avec `AP
 | POST | `/api/admin/media/images` · `/videos` | Téléversement (multipart, champ `file`) : JPG/PNG/WebP 5 Mo · MP4/WebM 100 Mo (admin) |
 | GET · PATCH · DELETE | `/api/admin/media` · `/api/admin/media/:id` | Liste · modification · suppression du média et de son fichier (admin) |
 | GET · POST | `/api/me/chat?after=` | Discussion du client connecté avec l'équipe : lecture (marque lu) · envoi (20 messages / min) |
-| GET · POST | `/api/webhooks/messenger` | Webhook de la page Facebook (vérification · événements signés `X-Hub-Signature-256`), relayé par le frontend depuis `/webhooks/messenger` |
+| GET · POST | `/api/webhooks/messenger` | Webhook de la page Facebook (vérification · événements signés `X-Hub-Signature-256`), relayé par le frontend depuis `/webhooks/messenger` ; reçoit aussi Instagram Direct et les formulaires des publicités (Lead Ads) |
+| GET · POST | `/api/webhooks/whatsapp` | Webhook WhatsApp Business (Cloud API), relayé depuis `/webhooks/whatsapp` |
 | GET | `/api/me/chat/unread` | Réponses non lues du client |
 | GET | `/api/admin/chat` · `/api/admin/chat/unread` | Conversations avec aperçu et non-lus · total non lu (admin) |
 | GET · POST | `/api/admin/chat/:id?after=` | Fil d'une conversation (marque lu) · réponse (admin) |

@@ -29,4 +29,9 @@ Object.assign(process.env, {
   MESSENGER_PAGE_ACCESS_TOKEN: "test-page-token",
   MESSENGER_APP_SECRET: "test-app-secret",
   MESSENGER_VERIFY_TOKEN: "test-verify-token",
+  // WhatsApp, Conversions API et statistiques publicitaires factices (appels simulés dans meta.test.ts).
+  WHATSAPP_ACCESS_TOKEN: "test-wa-token",
+  WHATSAPP_PHONE_NUMBER_ID: "1098765",
+  META_CAPI_TOKEN: "test-capi-token",
+  META_AD_ACCOUNT_ID: "act_123456",
 });

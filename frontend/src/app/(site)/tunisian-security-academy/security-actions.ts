@@ -1,5 +1,6 @@
 "use server";
 
+import { metaContext } from "@/lib/meta-context";
 import { apiFetch } from "@/lib/session";
 
 export type SecurityQuoteField =
@@ -19,6 +20,8 @@ export type SecurityQuoteState = {
   errors?: SecurityQuoteField[];
   values?: Partial<Record<SecurityQuoteField, string>>;
   attempt: number;
+  /** Identifiant de l'événement « Lead » (Pixel et Conversions API). */
+  metaEventId?: string;
 };
 
 export async function submitSecurityQuote(
@@ -40,6 +43,7 @@ export async function submitSecurityQuote(
     message: stringValue("message"),
     consent: formData.get("consent") === "on",
     website: stringValue("website"),
+    meta: await metaContext("/tunisian-security-academy"),
   };
   const values = {
     firstName: payload.firstName,
@@ -59,7 +63,7 @@ export async function submitSecurityQuote(
       method: "POST",
       body: JSON.stringify(payload),
     });
-    if (response.status === 201) return { status: "success", attempt };
+    if (response.status === 201) return { status: "success", attempt, metaEventId: payload.meta.eventId };
     if (response.status === 202) return { status: "error", errorCode: "blocked", values, attempt };
     if (response.status === 422) {
       const data = (await response.json()) as { errors?: Record<string, unknown> };

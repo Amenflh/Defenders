@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { deleteFormation, setFormationStatus } from "./actions";
+import { publishFormationOnFacebookAction } from "../meta-actions";
 
 /** Actions rapides d'une ligne : modifier, publier / dépublier, archiver, supprimer. */
 export function FormationRowActions({ id, name, href, status, registrationCount }: { id: number; name: string; href: string; status: string; registrationCount: number }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [posted, setPosted] = useState<string | null>(null);
 
   const run = (fn: () => Promise<{ ok: boolean; message?: string }>) =>
     startTransition(async () => {
@@ -25,6 +27,25 @@ export function FormationRowActions({ id, name, href, status, registrationCount 
         {status === "published" ? (
           <>
             <Link href={href} target="_blank" className={btn}>Voir</Link>
+            <button
+              type="button"
+              disabled={pending}
+              title="Publier un post sur la page Facebook avec le lien de cette formation"
+              onClick={() => {
+                const message = window.prompt(`Texte du post Facebook pour « ${name} » (laisser vide : nom, accroche et lien de la fiche) :`, "");
+                if (message === null) return;
+                startTransition(async () => {
+                  setError(null);
+                  setPosted(null);
+                  const res = await publishFormationOnFacebookAction(id, message.trim());
+                  if (res.ok) setPosted(res.url);
+                  else setError(res.error);
+                });
+              }}
+              className={`${btn} border-[#0a7cff]/60 text-[#5aa7ff]`}
+            >
+              Facebook
+            </button>
             <button type="button" disabled={pending} onClick={() => run(() => setFormationStatus(id, "draft"))} className={btn}>Dépublier</button>
           </>
         ) : (
@@ -49,6 +70,12 @@ export function FormationRowActions({ id, name, href, status, registrationCount 
         </button>
       </div>
       {pending && <p className="text-xs text-mist">Enregistrement…</p>}
+      {posted && (
+        <p role="status" className="text-xs text-emerald-300">
+          Publié sur la page.{" "}
+          <a href={posted} target="_blank" rel="noreferrer" className="underline">Voir le post</a>
+        </p>
+      )}
       {error && <p role="alert" className="max-w-sm text-right text-xs text-red-300">{error}</p>}
     </div>
   );

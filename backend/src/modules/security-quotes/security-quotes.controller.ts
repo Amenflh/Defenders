@@ -9,6 +9,7 @@ import type {
 import { sendSecurityQuoteEmails } from "./security-quotes.emails.js";
 import * as service from "./security-quotes.service.js";
 import { runInBackground } from "../../lib/background.js";
+import { trackConversion } from "../meta/capi.js";
 
 export const honeypot: RequestHandler = (req, res, next) => {
   if (typeof req.body?.website === "string" && req.body.website.trim() !== "") {
@@ -24,6 +25,7 @@ export const create: RequestHandler = async (req, res) => {
   runInBackground(sendSecurityQuoteEmails(quote).catch((err) =>
     console.error(`[security-quotes] e-mails non envoyés pour ${quote.id}`, err),
   ));
+  trackConversion("Lead", quote, req, { content_name: "Devis sécurité" });
   res.status(201).json({ ok: true, id: quote.id });
 };
 

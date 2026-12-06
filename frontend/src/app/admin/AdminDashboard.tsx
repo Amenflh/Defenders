@@ -22,6 +22,7 @@ import { toCsv } from "@/lib/csv";
 import type { AdminStats } from "./actions";
 import { saveSettingsAction } from "./actions";
 import { AdStats } from "./AdStats";
+import { AdsInsightsPanel, MetaConnections } from "./MetaPanels";
 import { metaPixelId } from "@/lib/meta-pixel";
 
 type Formation = { id: number; slug: string; name: string };
@@ -143,12 +144,12 @@ function ContactsManager({ contacts, names, type }: { contacts: Contact[]; names
                   <div className="grid size-11 shrink-0 place-items-center rounded-full border border-gold/40 bg-gold/10 font-display text-lg text-gold">
                     {(contact.firstName[0] ?? "").toUpperCase()}{(contact.lastName[0] ?? "").toUpperCase()}
                   </div>
-                  <div><h3 className="font-display text-xl uppercase text-bone">{contact.firstName} {contact.lastName}</h3><p className="text-xs text-gold">{contact.profile === "demande-info" ? "Demande d'information" : "Inscription"}</p><p className="text-xs text-mist">Reçue le {dateFmt.format(new Date(contact.createdAt))}</p></div>
+                  <div><h3 className="font-display text-xl uppercase text-bone">{contact.firstName} {contact.lastName}</h3><p className="flex flex-wrap items-center gap-2 text-xs text-gold">{contact.profile === "demande-info" ? "Demande d'information" : "Inscription"}{contact.source === "facebook" && <span title={contact.sourceAd ?? undefined} className="rounded-sm border border-[#0a7cff]/60 px-1 text-[9px] font-bold uppercase tracking-wider text-[#5aa7ff]">Pub Facebook</span>}</p><p className="text-xs text-mist">Reçue le {dateFmt.format(new Date(contact.createdAt))}</p></div>
                 </div>
                 <StatusSelect id={contact.id} status={contact.status} labels={STATUS_LABELS} />
               </div>
               <dl className="mt-5 grid gap-4 border-t border-line pt-5 text-sm sm:grid-cols-2">
-                <div><dt className="text-[0.65rem] uppercase tracking-widest text-mist">E-mail</dt><dd className="mt-1 break-all text-bone"><a href={`mailto:${contact.email}`} className="hover:text-gold">{contact.email}</a></dd></div>
+                <div><dt className="text-[0.65rem] uppercase tracking-widest text-mist">E-mail</dt><dd className="mt-1 break-all text-bone">{contact.email ? <a href={`mailto:${contact.email}`} className="hover:text-gold">{contact.email}</a> : "—"}</dd></div>
                 <div><dt className="text-[0.65rem] uppercase tracking-widest text-mist">Téléphone</dt><dd className="mt-1 text-bone"><a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="hover:text-gold">{contact.phone}</a></dd></div>
                 <div><dt className="text-[0.65rem] uppercase tracking-widest text-mist">Profil</dt><dd className="mt-1 text-bone">{PROFILE_LABELS[contact.profile] ?? contact.profile}</dd></div>
                 <div><dt className="text-[0.65rem] uppercase tracking-widest text-mist">Disponibilité</dt><dd className="mt-1 text-bone">{AVAILABILITY_LABELS[contact.availability] ?? contact.availability}</dd></div>
@@ -174,7 +175,7 @@ function ContactQuickActions({ contact, names }: { contact: Contact; names: Reco
     <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
       {wa && <a href={wa} target="_blank" rel="noreferrer" className="border border-emerald-500/50 px-3 py-1.5 text-xs uppercase tracking-wider text-emerald-500 hover:bg-emerald-500/10">WhatsApp</a>}
       <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="border border-line px-3 py-1.5 text-xs uppercase tracking-wider text-mist hover:border-gold hover:text-gold">Appeler</a>
-      <a href={`mailto:${contact.email}?subject=${subject}`} className="border border-line px-3 py-1.5 text-xs uppercase tracking-wider text-mist hover:border-gold hover:text-gold">E-mail</a>
+      {contact.email && <a href={`mailto:${contact.email}?subject=${subject}`} className="border border-line px-3 py-1.5 text-xs uppercase tracking-wider text-mist hover:border-gold hover:text-gold">E-mail</a>}
     </div>
   );
 }
@@ -291,6 +292,8 @@ function SettingsManager({ initialSettings = {} }: { initialSettings?: Record<st
               {values.metaPixelId && !metaPixelId(values.metaPixelId) && <span role="alert" className="mt-2 block text-xs text-red-300">L&apos;identifiant ne contient que des chiffres (8 à 20).</span>}
               <span className="mt-2 block text-xs text-mist">Events Manager › Sources de données › votre Pixel : copiez l&apos;identifiant. Le site envoie alors « PageView » à chaque page et « Lead » à chaque demande d&apos;information, inscription ou devis. Vide : aucun suivi. Les visites de l&apos;équipe connectée ne sont pas comptées. Les pages Cookies et Confidentialité le mentionnent alors automatiquement.</span>
             </label>
+            <MetaConnections />
+            <AdsInsightsPanel />
             <AdStats />
           </div>
         ) : group === "accueil" ? (

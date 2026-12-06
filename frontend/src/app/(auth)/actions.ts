@@ -1,5 +1,6 @@
 "use server";
 
+import { metaContext } from "@/lib/meta-context";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDictionary } from "@/lib/i18n/server";
@@ -72,7 +73,7 @@ export async function registerAction(_prev: RegisterState, formData: FormData): 
 
   let res: Response;
   try {
-    res = await apiFetch("/api/auth/register", { method: "POST", body: JSON.stringify({ ...values, password }) });
+    res = await apiFetch("/api/auth/register", { method: "POST", body: JSON.stringify({ ...values, password, meta: await metaContext("/register") }) });
   } catch {
     return { error: E.unavailable, values };
   }
