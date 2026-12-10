@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { PageIntro } from "@/components/PageIntro";
 import { getDictionary } from "@/lib/i18n/server";
@@ -6,8 +7,7 @@ import { metaPixelId } from "@/lib/meta-pixel";
 import { getSiteSettings } from "@/lib/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
-  return { title: t.pages.legal.cookies.title, description: t.pages.legal.cookies.description };
+  return pageMetadata("cookies");
 }
 
 export default async function CookiesPage() {

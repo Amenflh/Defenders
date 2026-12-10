@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import { Icon } from "@/components/Icon";
 import { PageIntro } from "@/components/PageIntro";
@@ -14,8 +15,7 @@ import { ContactForm, type ContactDefaults } from "./ContactForm";
 import { ContactPopup } from "./ContactPopup";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
-  return { title: t.contact.title, description: t.contact.intro };
+  return pageMetadata("contact");
 }
 
 export default async function ContactPage({ searchParams }: PageProps<"/contact">) {

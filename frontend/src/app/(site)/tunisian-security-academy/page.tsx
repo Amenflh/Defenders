@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -16,8 +17,7 @@ import { ContactForm } from "../contact/ContactForm";
 import { SecurityQuoteForm } from "./SecurityQuoteForm";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
-  return { title: t.pages.akAcademy.title, description: t.pages.akAcademy.metaDescription };
+  return pageMetadata("tsa");
 }
 
 const LOGO = "/pics/partners/tsa-logo-eagle.jpg";

@@ -10,7 +10,7 @@ const PAGE = 200;
 
 export type MessageDto = { id: number; sender: ChatSender; body: string; createdAt: Date };
 
-const messageSelect = { id: true, sender: true, body: true, createdAt: true } as const;
+const messageSelect = { id: true, sender: true, body: true, createdAt: true, automatic: true } as const;
 
 /**
  * Messages d'une conversation : les `PAGE` derniers, ou seulement ceux d'id > after
@@ -74,6 +74,7 @@ const contactSelect = {
   sourceAdId: true,
   sourceAdTitle: true,
   lastInboundAt: true,
+  metaAccountId: true,
   user: { select: { id: true, name: true, email: true, phone: true } },
 } as const;
 
@@ -84,6 +85,7 @@ type ContactRow = {
   sourceAdId: string | null;
   sourceAdTitle: string | null;
   lastInboundAt: Date | null;
+  metaAccountId: string | null;
   user: { id: number; name: string; email: string; phone: string } | null;
 };
 
@@ -102,6 +104,8 @@ function describeContact({ messengerPsid: contactId, ...row }: ContactRow) {
       ? {
           sourceAdId: row.sourceAdId,
           sourceAdTitle: row.sourceAdTitle,
+          /** Page Facebook ou compte Instagram qui a reçu la conversation. */
+          accountId: row.metaAccountId,
           replyUntil: row.lastInboundAt ? new Date(row.lastInboundAt.getTime() + REPLY_WINDOW_MS) : null,
         }
       : null;
@@ -111,12 +115,14 @@ function describeContact({ messengerPsid: contactId, ...row }: ContactRow) {
 /** Boîte de réception : conversations les plus récentes d'abord, avec aperçu et nombre de messages non lus. */
 export async function listConversations() {
   const conversations = await prisma.conversation.findMany({
-    orderBy: { lastMessageAt: "desc" },
+    // « Admin doit répondre » en tête, puis les plus récentes.
+    orderBy: [{ needsReply: "desc" }, { lastMessageAt: "desc" }],
     take: 200,
     select: {
       id: true,
       lastMessageAt: true,
       adminReadAt: true,
+      needsReply: true,
       ...contactSelect,
       messages: { orderBy: { id: "desc" }, take: 1, select: messageSelect },
     },
@@ -125,6 +131,7 @@ export async function listConversations() {
   return conversations.map((c, i) => ({
     id: c.id,
     lastMessageAt: c.lastMessageAt,
+    needsReply: c.needsReply,
     ...describeContact(c),
     lastMessage: c.messages[0] ?? null,
     unread: unread[i],
@@ -135,7 +142,8 @@ export async function listConversations() {
  * Conversations Messenger venues des publicités « Envoyer un message », par publicité :
  * nombre de conversations, combien ont reçu une réponse de l'équipe, première et dernière.
  */
-export async function adStats() {
+export async function adStats(accountId?: string) {
+  const account = accountId ? Prisma.sql`AND c.meta_account_id = ${accountId}` : Prisma.empty;
   const [ads, totals] = await Promise.all([
     prisma.$queryRaw<{ adId: string; adTitle: string | null; conversations: bigint; replied: bigint; firstAt: Date; lastAt: Date }[]>`
       SELECT c.source_ad_id AS "adId",
@@ -145,13 +153,13 @@ export async function adStats() {
              MIN(c.created_at) AS "firstAt",
              MAX(c.last_message_at) AS "lastAt"
       FROM conversations c
-      WHERE c.channel <> 'site' AND c.source_ad_id IS NOT NULL
+      WHERE c.channel <> 'site' AND c.source_ad_id IS NOT NULL ${account}
       GROUP BY c.source_ad_id
       ORDER BY conversations DESC, "lastAt" DESC
       LIMIT 100`,
     prisma.$queryRaw<{ messenger: bigint; fromAds: bigint }[]>`
       SELECT COUNT(*)::bigint AS messenger, COUNT(c.source_ad_id)::bigint AS "fromAds"
-      FROM conversations c WHERE c.channel <> 'site'`,
+      FROM conversations c WHERE c.channel <> 'site' ${account}`,
   ]);
   return {
     messengerConversations: Number(totals[0]?.messenger ?? 0),
@@ -173,12 +181,19 @@ export async function adminUnreadTotal(): Promise<number> {
 export async function getAdminThread(conversationId: number, after?: number) {
   const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
-    select: { id: true, clientReadAt: true, ...contactSelect },
+    select: { id: true, clientReadAt: true, needsReply: true, callLeads: { take: 1, select: { id: true, phone: true, status: true } }, ...contactSelect },
   });
   if (!conversation) throw new NotFoundError("Conversation introuvable");
   const messages = await messagesOf(conversationId, after);
   await prisma.conversation.update({ where: { id: conversationId }, data: { adminReadAt: new Date() } });
-  return { conversationId, ...describeContact(conversation), messages, clientReadAt: conversation.clientReadAt };
+  return {
+    conversationId,
+    ...describeContact(conversation),
+    messages,
+    clientReadAt: conversation.clientReadAt,
+    needsReply: conversation.needsReply,
+    callLead: conversation.callLeads[0] ?? null,
+  };
 }
 
 /**
@@ -188,14 +203,14 @@ export async function getAdminThread(conversationId: number, after?: number) {
 export async function postAdminMessage(conversationId: number, authorId: number, body: string) {
   const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
-    select: { id: true, channel: true, messengerPsid: true, lastInboundAt: true },
+    select: { id: true, channel: true, messengerPsid: true, lastInboundAt: true, metaAccountId: true },
   });
   if (!conversation) throw new NotFoundError("Conversation introuvable");
 
   let externalId: string | null = null;
   if (conversation.channel !== "site") {
     const channel = conversation.channel;
-    const connected = channel === "whatsapp" ? whatsappEnabled() : messengerEnabled();
+    const connected = channel === "whatsapp" ? whatsappEnabled() : await messengerEnabled();
     const elsewhere = channel === "whatsapp" ? "l'application WhatsApp Business" : "Meta Business Suite";
     if (!connected || !conversation.messengerPsid) {
       throw new HttpError(503, `${CHANNEL_LABEL[channel]} n'est pas relié au site : répondez depuis ${elsewhere}.`);
@@ -203,14 +218,14 @@ export async function postAdminMessage(conversationId: number, authorId: number,
     if (!conversation.lastInboundAt || Date.now() - conversation.lastInboundAt.getTime() > REPLY_WINDOW_MS) {
       throw new HttpError(409, `Plus de 24 h depuis le dernier message de ce contact : ${CHANNEL_LABEL[channel]} n'autorise plus de réponse depuis le site. Répondez depuis ${elsewhere}.`);
     }
-    externalId = channel === "whatsapp" ? await sendWhatsappText(conversation.messengerPsid, body) : await sendText(conversation.messengerPsid, body, channel);
+    externalId = channel === "whatsapp" ? await sendWhatsappText(conversation.messengerPsid, body) : await sendText(conversation.messengerPsid, body, channel, conversation.metaAccountId);
   }
 
   const save = () =>
     prisma.$transaction(async (tx) => {
       const now = new Date();
       // Répondre implique d'avoir lu : les messages du client passent en « lus ».
-      await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now, adminReadAt: now } });
+      await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now, adminReadAt: now, needsReply: false } });
       if (!externalId) return tx.chatMessage.create({ data: { conversationId, sender: "admin", authorId, body }, select: messageSelect });
       // L'écho du webhook a pu arriver avant : on complète alors le message déjà enregistré.
       return tx.chatMessage.upsert({

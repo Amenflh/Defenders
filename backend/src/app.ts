@@ -9,6 +9,7 @@ import { healthRoutes } from "./modules/health/health.routes.js";
 import { adminFormationRoutes, publicFormationRoutes } from "./modules/formations/formations.routes.js";
 import { adminMediaRoutes, publicMediaRoutes, uploadsStatic } from "./modules/media/media.routes.js";
 import { adminHistoryRoutes, publicHistoryRoutes } from "./modules/history/history.routes.js";
+import { adminBlogRoutes, publicBlogRoutes } from "./modules/blog/blog.routes.js";
 import { adminTrainerRoutes, publicTrainerRoutes } from "./modules/trainers/trainers.routes.js";
 import { docsRoutes } from "./modules/docs/docs.routes.js";
 import { planningRoutes } from "./modules/planning/planning.routes.js";
@@ -20,10 +21,13 @@ import {
 import { cmsAdminRoutes, cmsPublicRoutes } from "./modules/cms/cms.routes.js";
 import { cmsUploadsStatic, uploadRoutes } from "./modules/uploads/upload.routes.js";
 import { adminChatRoutes, myChatRoutes } from "./modules/chat/chat.routes.js";
+import { adminCallRoutes } from "./modules/callcenter/callcenter.routes.js";
+import { cronRoutes } from "./modules/callcenter/callcenter.digest.js";
 import { adminTeamRoutes } from "./modules/team/team.routes.js";
 import { messengerWebhookRoutes } from "./modules/messenger/messenger.routes.js";
 import { whatsappWebhookRoutes } from "./modules/whatsapp/whatsapp.routes.js";
 import { adminMetaRoutes } from "./modules/meta/meta.routes.js";
+import { adminMetaPagesRoutes } from "./modules/meta/pages.routes.js";
 import { adminPaymentsRoutes, myPaymentsRoutes, paymentsPublicRoutes } from "./modules/payments/payments.routes.js";
 import { adminReferralRoutes, myReferralRoutes, referralsPublicRoutes } from "./modules/referrals/referrals.routes.js";
 import { adminResourceRoutes, myResourceRoutes } from "./modules/resources/resources.routes.js";
@@ -47,6 +51,8 @@ export function createApp() {
   app.use("/api/contact", express.json({ limit: "7mb" }));
   // Contenus de l'admin (fiches de formation en trois langues, textes du site) : plus volumineux.
   app.use("/api/admin", express.json({ limit: "512kb" }));
+  // Articles du blog (jusqu'à 3 langues) : seule route admin qui accepte un corps plus long.
+  app.use("/api/admin/blog", express.json({ limit: "1mb" }));
   app.use(express.json({ limit: "20kb" }));
 
   // Routes par module (une responsabilité par dossier : routes → contrôleur → service → Prisma)
@@ -58,6 +64,8 @@ export function createApp() {
   app.use("/api/admin/media", adminMediaRoutes);
   app.use("/api/history", publicHistoryRoutes);
   app.use("/api/admin/history", adminHistoryRoutes);
+  app.use("/api/blog", publicBlogRoutes);
+  app.use("/api/admin/blog", adminBlogRoutes);
   app.use("/api/trainers", publicTrainerRoutes);
   app.use("/api/admin/trainers", adminTrainerRoutes);
   app.use("/uploads", uploadsStatic);
@@ -70,6 +78,8 @@ export function createApp() {
   app.use("/api/me/inscriptions", myRegistrationRoutes);
   app.use("/api/me/chat", myChatRoutes);
   app.use("/api/admin/chat", adminChatRoutes);
+  app.use("/api/admin/appels", adminCallRoutes);
+  app.use("/api/cron", cronRoutes);
   app.use("/api/payments", paymentsPublicRoutes);
   app.use("/api/me/payments", myPaymentsRoutes);
   app.use("/api/admin/payments", adminPaymentsRoutes);
@@ -81,6 +91,7 @@ export function createApp() {
   app.use("/api/content", cmsPublicRoutes);
   app.use("/api/admin/uploads", uploadRoutes);
   app.use("/api/admin/team", adminTeamRoutes);
+  app.use("/api/admin/meta/pages", adminMetaPagesRoutes);
   app.use("/api/admin/meta", adminMetaRoutes);
   app.use("/api/admin", cmsAdminRoutes);
 

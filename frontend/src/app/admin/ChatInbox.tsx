@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { Icon } from "@/components/Icon";
-import type { ConversationSummary } from "@/lib/chat";
+import { accountLabel, type ConversationSummary, type MetaAccount } from "@/lib/chat";
 import { whatsappHref } from "@/lib/contact-links";
-import { getConversationAction, listConversationsAction, replyAction } from "./chat-actions";
+import { getConversationAction, listConversationsAction, listMetaAccountsAction, markHandledAction, replyAction } from "./chat-actions";
 
 const LIST_POLL_MS = 10_000;
 const timeFmt = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Tunis" });
@@ -49,6 +49,12 @@ export function ChatInbox({ onUnreadChange }: { onUnreadChange?: (unread: number
   const [failed, setFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
+  // Pages Facebook / comptes Instagram reliés : filtre « page » dès qu'il y en a plusieurs.
+  const [accounts, setAccounts] = useState<MetaAccount[]>([]);
+  const [account, setAccount] = useState("");
+  useEffect(() => {
+    void listMetaAccountsAction().then(setAccounts).catch(() => undefined);
+  }, []);
   const [now, setNow] = useState(() => Date.now());
 
   const refresh = useCallback(async () => {
@@ -87,7 +93,13 @@ export function ChatInbox({ onUnreadChange }: { onUnreadChange?: (unread: number
   };
 
   const q = query.trim().toLowerCase();
-  const visible = (conversations ?? []).filter((c) => !q || `${c.user.name} ${c.user.email} ${c.user.phone}`.toLowerCase().includes(q));
+  const inAccount = (c: ConversationSummary) => {
+    if (!account) return true;
+    const page = accounts.find((a) => a.pageId === account);
+    return !!page && (c.messenger?.accountId === page.pageId || (!!page.instagramId && c.messenger?.accountId === page.instagramId));
+  };
+  const visible = (conversations ?? []).filter((c) => inAccount(c) && (!q || `${c.user.name} ${c.user.email} ${c.user.phone}`.toLowerCase().includes(q)));
+  const showAccounts = accounts.length > 1 || accounts.some((a) => a.instagramId);
   const totalUnread = (conversations ?? []).reduce((n, c) => n + c.unread, 0);
   const wa = selected?.user.phone ? whatsappHref(selected.user.phone) : null;
   const metaChannel = isMetaChannel(selected?.channel) ? selected.channel : null;
@@ -120,6 +132,15 @@ export function ChatInbox({ onUnreadChange }: { onUnreadChange?: (unread: number
               placeholder="Rechercher un client…"
               className="w-full border border-line bg-ink px-3 py-2 text-sm text-bone placeholder:text-mist/60 focus:border-gold focus:outline-none"
             />
+            {accounts.length > 1 && (
+              <>
+                <label htmlFor="chat-account" className="sr-only">Page</label>
+                <select id="chat-account" value={account} onChange={(e) => setAccount(e.target.value)} className="mt-2 min-h-10 w-full border border-line bg-ink px-2 text-sm text-bone">
+                  <option value="">Toutes les pages</option>
+                  {accounts.map((a) => <option key={a.pageId} value={a.pageId}>{a.name}{a.instagramUsername ? ` + @${a.instagramUsername}` : ""}</option>)}
+                </select>
+              </>
+            )}
           </div>
           <ul className="min-h-0 flex-1 overflow-y-auto">
             {conversations === null && !failed && <li className="p-6 text-center text-sm text-mist">Chargement…</li>}
@@ -143,6 +164,8 @@ export function ChatInbox({ onUnreadChange }: { onUnreadChange?: (unread: number
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className={`truncate text-sm ${c.unread ? "font-semibold text-bone" : "text-bone/90"}`}>{c.user.name}</span>
                         {isMetaChannel(c.channel) && <ChannelBadge channel={c.channel} />}
+                        {showAccounts && accountLabel(accounts, c.messenger?.accountId) && <span className="truncate text-[11px] text-mist">· {accountLabel(accounts, c.messenger?.accountId)}</span>}
+                        {c.needsReply && <span className="shrink-0 border border-red-400/60 bg-red-500/10 px-1.5 text-[11px] font-semibold text-red-300">À répondre</span>}
                       </span>
                       <span className="shrink-0 text-[0.65rem] text-mist">{when(c.lastMessageAt)}</span>
                     </span>
@@ -184,13 +207,18 @@ export function ChatInbox({ onUnreadChange }: { onUnreadChange?: (unread: number
                           : metaChannel === "whatsapp" && selected.user.phone
                             ? selected.user.phone
                             : channelInfo?.where}
+                        {accountLabel(accounts, selected.messenger?.accountId) && ` · ${accountLabel(accounts, selected.messenger?.accountId)}`}
                       </p>
                     ) : (
                       <p className="truncate text-xs text-mist">{selected.user.email}{selected.user.phone ? ` · ${selected.user.phone}` : ""}</p>
                     )}
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {selected.needsReply && (
+                    <button type="button" title="Le contact attend une réponse : marquer comme traité (appelé, répondu ailleurs)" onClick={async () => { if (await markHandledAction(selected.id)) setConversations((list) => list?.map((c) => (c.id === selected.id ? { ...c, needsReply: false } : c)) ?? null); }}
+                      className="border border-red-400/60 px-3 py-1.5 text-xs uppercase tracking-wider text-red-300 hover:bg-red-500/10">Marquer traité</button>
+                  )}
                   {wa && <a href={wa} target="_blank" rel="noreferrer" className="border border-[#1fa855]/60 px-3 py-1.5 text-xs uppercase tracking-wider text-[#4ade80] hover:bg-[#1fa855]/10">WhatsApp</a>}
                   {selected.user.phone && <a href={`tel:${selected.user.phone.replace(/[^+\d]/g, "")}`} className="border border-line px-3 py-1.5 text-xs uppercase tracking-wider text-mist hover:border-gold hover:text-gold">Appeler</a>}
                   {selected.user.email && <a href={`mailto:${selected.user.email}`} className="border border-line px-3 py-1.5 text-xs uppercase tracking-wider text-mist hover:border-gold hover:text-gold">E-mail</a>}

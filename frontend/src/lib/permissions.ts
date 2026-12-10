@@ -5,6 +5,7 @@
 export const PERMISSIONS = {
   statistiques: { label: "Aperçu et statistiques", hint: "Tableau de bord, chiffres et évolution." },
   messages: { label: "Messages", hint: "Lire et répondre aux clients (site et Messenger), statistiques des publicités." },
+  appels: { label: "Centre d'appel", hint: "Numéros laissés dans les messages et inscriptions : appeler, noter, programmer un rappel, réponse automatique." },
   demandes: { label: "Demandes et inscriptions", hint: "Voir les demandes d'information et d'inscription, changer leur statut (contacté, inscrit…)." },
   devis: { label: "Devis sécurité", hint: "Demandes de devis de la Security Academy." },
   paiements: { label: "Paiements", hint: "Acomptes reçus et réglage du montant." },
@@ -19,8 +20,8 @@ export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as Permission[];
 
 /** Rôles prêts à l'emploi : l'administrateur peut ensuite cocher ou décocher chaque droit. */
 export const ROLE_PRESETS: { label: string; permissions: Permission[] }[] = [
-  { label: "Chargé(e) clientèle", permissions: ["messages", "demandes", "devis"] },
-  { label: "Commercial(e)", permissions: ["demandes", "devis", "paiements", "parrainage", "statistiques"] },
+  { label: "Chargé(e) clientèle", permissions: ["messages", "appels", "demandes", "devis"] },
+  { label: "Commercial(e)", permissions: ["appels", "demandes", "devis", "paiements", "parrainage", "statistiques"] },
   { label: "Comptable", permissions: ["paiements", "parrainage", "statistiques"] },
   { label: "Pédagogie", permissions: ["ressources", "demandes"] },
   { label: "Éditeur de contenu", permissions: ["contenu"] },

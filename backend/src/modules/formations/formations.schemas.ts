@@ -14,7 +14,7 @@ export const slugSchema = z
 export const RESERVED_SLUGS = new Set([
   "admin", "api", "contact", "cookies", "formations", "login", "logout", "mentions-legales", "mon-espace",
   "historique", "planning", "fitness-academy", "tunisian-security-academy", "reglement-interieur", "paiement", "politique-de-confidentialite", "register", "securite", "trouver-ma-formation", "uploads",
-  "sitemap.xml", "robots.txt",
+  "sitemap.xml", "robots.txt", "blog",
 ]);
 
 /** Slug d'une formation créée ou modifiée : format valide et non réservé. */

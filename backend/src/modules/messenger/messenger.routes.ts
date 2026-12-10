@@ -1,6 +1,5 @@
 import express, { Router, type RequestHandler } from "express";
 import { config } from "../../config.js";
-import { messengerEnabled } from "./messenger.graph.js";
 import { handleWebhook, isValidSignature, type WebhookPayload } from "./messenger.service.js";
 
 /**
@@ -11,7 +10,8 @@ export const messengerWebhookRoutes = Router();
 
 const verify: RequestHandler = (req, res) => {
   const { "hub.mode": mode, "hub.verify_token": token, "hub.challenge": challenge } = req.query;
-  if (messengerEnabled() && config.messenger.verifyToken && mode === "subscribe" && token === config.messenger.verifyToken && typeof challenge === "string") {
+  // Pas besoin d'une page reliée : Meta vérifie l'adresse avant qu'on relie les pages dans l'admin.
+  if (config.messenger.appSecret && config.messenger.verifyToken && mode === "subscribe" && token === config.messenger.verifyToken && typeof challenge === "string") {
     res.type("text/plain").send(challenge);
     return;
   }
@@ -19,7 +19,7 @@ const verify: RequestHandler = (req, res) => {
 };
 
 const receive: RequestHandler = async (req, res) => {
-  if (!messengerEnabled() || !config.messenger.appSecret) {
+  if (!config.messenger.appSecret) {
     res.sendStatus(404);
     return;
   }

@@ -19,6 +19,12 @@ import { accentClassFor, visualFor } from "@/lib/formation-visuals";
 import { PartnersMarquee } from "@/components/PartnersMarquee";
 import { HomeContactButton } from "@/components/HomeContactButton";
 import { getHeroClips, getHomePageData } from "@/lib/home-page-data";
+import type { Metadata } from "next";
+import { jsonLd, pageMetadata } from "@/lib/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("home");
+}
 
 /** Domaines d'activité (bloc « À propos ») dans la langue active. */
 const domain = (t: Dictionary): StoryItem[] =>
@@ -86,8 +92,14 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       />
     : null;
 
+  // Questions fréquentes lisibles par Google et les assistants IA (FAQPage), seulement si la section est affichée.
+  const faqLd = sectionEnabled("faq") && visibleFaqs.length
+    ? jsonLd({ "@type": "FAQPage", mainEntity: visibleFaqs.map((faq) => ({ "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer } })) })
+    : null;
+
   return (
     <>
+      {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqLd }} />}
       {inscriptionSuccess && (
         <div role="status" className="fixed bottom-5 left-1/2 z-[70] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 border border-gold bg-ink-2 px-5 py-4 text-center text-sm text-bone shadow-2xl">
           {t.home.successToast}

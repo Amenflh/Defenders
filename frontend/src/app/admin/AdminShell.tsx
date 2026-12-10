@@ -24,6 +24,7 @@ const MENU: { title: string; items: Item[] }[] = [
     items: [
       tab("aperçu", "statistiques"),
       tab("messages", "messages"),
+      page("centre d'appel", "/admin/appels", "appels"),
       tab("demandes d'information", "demandes"),
       tab("inscriptions", "demandes"),
       tab("devis sécurité", "devis"),
@@ -43,9 +44,11 @@ const MENU: { title: string; items: Item[] }[] = [
       tab("contenus", "contenu"),
       tab("partenaires", "contenu"),
       page("textes du site", "/admin/textes", "contenu"),
+      page("blog", "/admin/blog", "contenu"),
+      page("SEO · Google", "/admin/seo", "contenu"),
     ],
   },
-  { title: "Réglages", items: [tab("paramètres & footer", "parametres"), page("comptes de l'équipe", "/admin/comptes", "admin")] },
+  { title: "Réglages", items: [tab("paramètres & footer", "parametres"), page("pages Facebook & Instagram", "/admin/pages-meta", "parametres"), page("comptes de l'équipe", "/admin/comptes", "admin")] },
 ];
 const ITEMS = MENU.flatMap(({ items }) => items);
 
@@ -182,7 +185,7 @@ export function AdminShell({ user, access, identity, counts, newCount, notificat
                   <p className="hidden px-4 pb-2 text-[0.65rem] tracking-[0.2em] text-mist/70 uppercase lg:block">{group.title}</p>
                   {group.items.map((item) => {
                     const active = isActive(item);
-                    const count = item.tab ? counts[item.tab] : undefined;
+                    const count = counts[item.tab ?? item.label];
                     return (
                       <Link
                         key={item.href}

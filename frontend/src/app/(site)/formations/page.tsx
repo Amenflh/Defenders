@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -10,8 +11,7 @@ import { getDictionary } from "@/lib/i18n/server";
 import { site } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
-  return { title: t.pages.formationsList.title, description: t.pages.formationsList.metaDescription };
+  return pageMetadata("formations");
 }
 
 export default async function FormationsPage({ searchParams }: PageProps<"/formations">) {

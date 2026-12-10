@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -14,8 +15,7 @@ import { localizeFormation } from "@/lib/formation-i18n";
 import { getContacts } from "@/lib/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
-  return { title: t.planning.title, description: t.planning.intro };
+  return pageMetadata("planning");
 }
 
 const DAY_MS = 86_400_000;

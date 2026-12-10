@@ -1,4 +1,7 @@
 import { config } from "../../config.js";
+import { HttpError } from "../../lib/errors.js";
+import { prisma } from "../../lib/prisma.js";
+import { open } from "../../lib/secret-box.js";
 
 /**
  * Client de l'API Graph de Meta, partagé par Messenger, Instagram, WhatsApp, Lead Ads,
@@ -31,6 +34,7 @@ export async function graphRequest<T>(path: string, token: string, init: Request
   if (!res.ok || data.error) {
     const { message = `HTTP ${res.status}`, code, error_subcode: subcode } = data.error ?? {};
     console.error(`[${label}] erreur Graph`, { path: path.split("?")[0], code, subcode, message });
+    if (code === 190) await markExpired(token);
     throw new GraphError(message, res.status, code, subcode);
   }
   return data;
@@ -60,6 +64,71 @@ export async function pageAccess(): Promise<{ token: string; id: string | null }
     if (err instanceof GraphError) return keep(configured, config.messenger.pageId);
     return { token: configured, id: config.messenger.pageId || null };
   }
+}
+
+// ---------------------------------------------------------------- Plusieurs pages
+
+/** Message d'une page dont Meta refuse le jeton (mot de passe changé, droits retirés, jeton expiré). */
+export const EXPIRED_PAGE = "Connexion expirée : reconnectez cette page avec « Se connecter avec Facebook » ou un nouveau jeton.";
+
+/** Jeton déchiffré → id de la page reliée, pour savoir quelle page signaler quand Meta refuse un jeton. */
+const tokenOwner = new Map<string, string>();
+
+async function markExpired(token: string): Promise<void> {
+  const pageId = tokenOwner.get(token);
+  if (!pageId) return;
+  await prisma.metaPage.updateMany({ where: { pageId }, data: { lastError: EXPIRED_PAGE } }).catch(() => undefined);
+}
+
+/**
+ * Vérifie chaque matin le jeton de chaque page utilisée : renvoie les pages dont Meta refuse le jeton.
+ * Une page qui répond de nouveau perd le message « connexion expirée ».
+ */
+export async function checkPageTokens(): Promise<{ name: string }[]> {
+  const pages = await prisma.metaPage.findMany({ where: { enabled: true }, select: { pageId: true, name: true, accessToken: true, lastError: true } });
+  const broken: { name: string }[] = [];
+  for (const page of pages) {
+    const token = open(page.accessToken);
+    if (!token) {
+      broken.push({ name: page.name });
+      await prisma.metaPage.update({ where: { pageId: page.pageId }, data: { lastError: EXPIRED_PAGE } });
+      continue;
+    }
+    tokenOwner.set(token, page.pageId);
+    try {
+      await graphRequest("/me?fields=id", token, {}, "pages");
+      if (page.lastError === EXPIRED_PAGE) await prisma.metaPage.update({ where: { pageId: page.pageId }, data: { lastError: "" } });
+    } catch (err) {
+      if (err instanceof GraphError && err.code === 190) broken.push({ name: page.name });
+    }
+  }
+  return broken;
+}
+
+/**
+ * Jeton d'un compte Meta : page Facebook (id de page) ou compte Instagram relié (id Instagram), parmi les pages
+ * reliées dans l'admin. Compte inconnu ou absent : la page des variables d'environnement, sinon la première page reliée.
+ */
+export async function accessFor(accountId?: string | null): Promise<{ token: string; id: string | null }> {
+  const fromDb = async (where: object) => {
+    const page = await prisma.metaPage.findFirst({ where: { enabled: true, ...where }, orderBy: { id: "asc" } });
+    const token = page ? open(page.accessToken) : null;
+    if (page && token) tokenOwner.set(token, page.pageId);
+    return page && token ? { token, id: page.pageId } : null;
+  };
+  if (accountId) {
+    const page = await fromDb({ OR: [{ pageId: accountId }, { instagramId: accountId }] });
+    if (page) return page;
+  }
+  if (config.messenger.pageAccessToken) return pageAccess();
+  const first = await fromDb({});
+  if (first) return first;
+  throw new HttpError(503, "Aucune page Facebook n'est reliée au site.");
+}
+
+/** Au moins une page reliée (variables d'environnement ou admin). */
+export async function metaPagesReady(): Promise<boolean> {
+  return Boolean(config.messenger.pageAccessToken) || (await prisma.metaPage.count({ where: { enabled: true } })) > 0;
 }
 
 /** Pour les tests : oublie le jeton de page gardé en mémoire. */

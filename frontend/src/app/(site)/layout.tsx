@@ -12,18 +12,27 @@ import { getDictionary } from "@/lib/i18n/server";
 import { metaPixelId } from "@/lib/meta-pixel";
 import { isTeam } from "@/lib/permissions";
 import { ROUND_LOGO, brandIdentity, getContacts, getSiteSettings } from "@/lib/settings";
+import { OG_LOCALE, getSeoSettings, homeSeo, jsonLd, siteUrl } from "@/lib/seo";
+import { shareImageUrl, verificationCode } from "@/lib/seo-pages";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [settings, { locale, t }] = await Promise.all([getSiteSettings(), getDictionary()]);
+  const [settings, seo, { locale, t }] = await Promise.all([getSiteSettings(), getSeoSettings(), getDictionary()]);
   const { siteName, logoUrl = ROUND_LOGO } = brandIdentity(settings);
-  const description = locale === "fr" && typeof settings.heroDescription === "string" && settings.heroDescription
-    ? settings.heroDescription
-    : t.home.heroDescription;
+  const google = verificationCode(seo.googleVerification);
+  const bing = verificationCode(seo.bingVerification);
+  const shareImage = shareImageUrl(seo.shareImage);
+  const { description } = homeSeo(settings, locale, t);
 
   return {
     title: { default: `${siteName} — Formations certifiantes`, template: `%s | ${siteName}` },
     description,
     icons: { icon: logoUrl },
+    metadataBase: new URL(siteUrl()),
+    openGraph: { type: "website", siteName, locale: OG_LOCALE[locale], images: [shareImage || logoUrl] },
+    twitter: { card: shareImage ? "summary_large_image" : "summary" },
+    // Site en test : caché à Google (admin › SEO).
+    ...(seo.noindex ? { robots: { index: false, follow: false } } : {}),
+    verification: { ...(google ? { google } : {}), ...(bing ? { other: { "msvalidate.01": bing } } : {}) },
   };
 }
 
@@ -37,8 +46,21 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   // Les visites de l'équipe ne faussent pas les statistiques des publicités.
   const pixelId = isAdmin ? null : metaPixelId(settings.metaPixelId);
 
+  // Fiche de l’académie pour Google (nom, logo, coordonnées, réseaux).
+  const organization = jsonLd({
+    "@type": "EducationalOrganization",
+    name: `${brandName} ${brandDescriptor}`.trim(),
+    url: siteUrl(),
+    logo: new URL(logoUrl ?? ROUND_LOGO, siteUrl()).href,
+    telephone: contacts.phone.label,
+    email: contacts.email.label,
+    address: { "@type": "PostalAddress", streetAddress: contacts.address.lines.join(", "), addressCountry: "TN" },
+    sameAs: (["facebook", "instagram", "linkedin", "tiktok", "youtube"] as const).map(link).filter((href) => /^https:\/\//.test(href)),
+  });
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: organization }} />
       <Header user={user === "unavailable" ? null : user} identity={identity} />
       <main id="contenu" className="flex-1 pt-16 sm:pt-[4.5rem]">
         {children}

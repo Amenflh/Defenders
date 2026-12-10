@@ -40,8 +40,8 @@ export async function getAdsInsightsAction(days: 7 | 30 | 90): Promise<AdsInsigh
 }
 
 /** Publie la formation sur la page Facebook (texte facultatif ; sinon nom, accroche et lien). */
-export async function publishFormationOnFacebookAction(id: number, message: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
-  const res = await adminFetch(`/api/admin/meta/formations/${id}/publish`, { method: "POST", body: JSON.stringify({ message }) });
+export async function publishFormationOnFacebookAction(id: number, message: string, pageId?: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  const res = await adminFetch(`/api/admin/meta/formations/${id}/publish`, { method: "POST", body: JSON.stringify({ message, ...(pageId ? { pageId } : {}) }) });
   if (res?.ok) return { ok: true, url: ((await res.json()) as { url: string }).url };
   const data = (await res?.json().catch(() => null)) as { error?: string } | null;
   return { ok: false, error: data?.error ?? "Publication impossible. Réessayez plus tard." };

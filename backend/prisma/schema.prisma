@@ -42,6 +42,8 @@ model User {
   referrals     Registration[] @relation("RegistrationReferrer")
   conversation  Conversation?
   payments      Payment[]
+  assignedCalls CallLead[]      @relation("CallAssignee")
+  callEvents    CallEvent[]
 
   @@map("users")
 }
@@ -129,6 +131,7 @@ model Formation {
   media            Media[]
   registrations    RegistrationFormation[]
   resources        Resource[]
+  blogPosts        BlogPost[]
 
   @@index([status, position])
   @@map("formations")
@@ -250,11 +253,14 @@ model Registration {
   externalId              String?            @unique @map("external_id")
   /// Publicité / formulaire d'origine (Lead Ads).
   sourceAd                String?            @map("source_ad")
+  /// Page Facebook du formulaire (Lead Ads).
+  sourcePageId            String?            @map("source_page_id")
 
   user       User?                   @relation("RegistrationOwner", fields: [userId], references: [id], onDelete: SetNull)
   referrer   User?                   @relation("RegistrationReferrer", fields: [referrerId], references: [id], onDelete: SetNull)
   formations RegistrationFormation[]
   payments   Payment[]
+  callLeads  CallLead[]
 
   @@index([createdAt(sort: Desc)])
   @@index([status])
@@ -417,6 +423,8 @@ model Conversation {
   /// Publicité d'origine (clic sur « Envoyer un message » d'une publicité).
   sourceAdId    String?     @map("source_ad_id")
   sourceAdTitle String?     @map("source_ad_title")
+  /// Page Facebook (Messenger) ou compte Instagram qui a reçu la conversation (id Meta) : la réponse part de là.
+  metaAccountId String?     @map("meta_account_id")
   /// Dernier message reçu du contact : Facebook n'autorise une réponse que dans les 24 h qui suivent.
   lastInboundAt DateTime?   @map("last_inbound_at") @db.Timestamptz(6)
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -424,9 +432,14 @@ model Conversation {
   /// Dernière lecture par l'équipe / par le client : les messages postérieurs de l'autre côté sont « non lus ».
   adminReadAt   DateTime?   @map("admin_read_at") @db.Timestamptz(6)
   clientReadAt  DateTime?   @map("client_read_at") @db.Timestamptz(6)
+  /// « Admin doit répondre » : le contact a écrit sans laisser de numéro après la réponse automatique (en tête de la boîte).
+  needsReply    Boolean     @default(false) @map("needs_reply")
+  /// Réponse automatique (demande du numéro) envoyée : une seule fois par conversation.
+  autoReplyAt   DateTime?   @map("auto_reply_at") @db.Timestamptz(6)
 
   user     User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages ChatMessage[]
+  messages  ChatMessage[]
+  callLeads CallLead[]
 
   @@unique([channel, messengerPsid])
   @@index([lastMessageAt(sort: Desc)])
@@ -442,6 +455,8 @@ model ChatMessage {
   body           String
   /// Identifiant du message chez Facebook (mid) : évite les doublons (renvois du webhook, échos de nos envois).
   externalId     String?    @unique @map("external_id")
+  /// Envoyé par le site sans intervention de l'équipe (réponse automatique).
+  automatic      Boolean    @default(false)
   createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -509,4 +524,121 @@ model Resource {
 
   @@index([formationId, position])
   @@map("resources")
+}
+
+/// Article du blog : contenu en Markdown, traduit en anglais et en arabe dans translations
+/// ({ en: { title, excerpt, content, coverAlt, seoTitle, seoDescription }, ar: {…} }).
+model BlogPost {
+  id             Int       @id @default(autoincrement())
+  slug           String    @unique
+  /// draft : brouillon ; published : en ligne dès publishedAt (date future : programmé).
+  status         String    @default("draft")
+  title          String
+  excerpt        String    @default("")
+  content        String    @default("") @db.Text
+  coverUrl       String    @default("") @map("cover_url")
+  coverAlt       String    @default("") @map("cover_alt")
+  category       String    @default("")
+  tags           Json      @default("[]")
+  authorName     String    @default("") @map("author_name")
+  seoTitle       String    @default("") @map("seo_title")
+  seoDescription String    @default("") @map("seo_description")
+  translations   Json      @default("{}")
+  academy        Academy?
+  /// Formation présentée en fin d'article (bouton d'inscription).
+  formationId    Int?      @map("formation_id")
+  featured       Boolean   @default(false)
+  views          Int       @default(0)
+  publishedAt    DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  formation Formation? @relation(fields: [formationId], references: [id], onDelete: SetNull)
+
+  @@index([status, publishedAt])
+  @@map("blog_posts")
+}
+
+// ───────────────────────────── Centre d'appel ─────────────────────────────
+
+enum CallStatus {
+  a_appeler
+  pas_de_reponse
+  rappeler
+  interesse
+  inscrit
+  pas_interesse
+}
+
+/// Contact à appeler : numéro laissé dans un message (Messenger, Instagram, WhatsApp), une inscription du site
+/// ou un formulaire de publicité. Un seul contact par numéro.
+model CallLead {
+  id             Int        @id @default(autoincrement())
+  /// Numéro au format international (+216XXXXXXXX, +33…).
+  phone          String     @unique
+  name           String     @default("")
+  /// Origine : messenger, instagram, whatsapp, site (inscription), facebook (Lead Ads).
+  source         String
+  status         CallStatus @default(a_appeler)
+  callbackAt     DateTime?  @map("callback_at") @db.Timestamptz(6)
+  note           String     @default("")
+  /// Formation ou sujet qui intéresse le contact.
+  interest       String     @default("")
+  attempts       Int        @default(0)
+  lastCallAt     DateTime?  @map("last_call_at") @db.Timestamptz(6)
+  assigneeId     Int?       @map("assignee_id")
+  conversationId Int?       @map("conversation_id")
+  registrationId String?    @map("registration_id") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  assignee     User?         @relation("CallAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  registration Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  events       CallEvent[]
+
+  @@index([status, callbackAt])
+  @@index([createdAt(sort: Desc)])
+  @@map("call_leads")
+}
+
+/// Historique d'un contact : appel, changement de statut, note.
+model CallEvent {
+  id        Int         @id @default(autoincrement())
+  leadId    Int         @map("lead_id")
+  authorId  Int?        @map("author_id")
+  status    CallStatus?
+  note      String      @default("")
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lead   CallLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  author User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, id])
+  @@map("call_events")
+}
+
+// ───────────────────────────── Pages Facebook et comptes Instagram ─────────────────────────────
+
+/// Page Facebook reliée au site (avec son compte Instagram professionnel s'il y en a un) : messages, Lead Ads,
+/// publication. Sans aucune page ici, la page des variables d'environnement (MESSENGER_PAGE_*) est utilisée.
+model MetaPage {
+  id                Int      @id @default(autoincrement())
+  /// Identifiant de la page chez Meta.
+  pageId            String   @unique @map("page_id")
+  name              String
+  /// Jeton de la page (jamais renvoyé au site).
+  accessToken       String   @map("access_token")
+  pictureUrl        String   @default("") @map("picture_url")
+  instagramId       String?  @unique @map("instagram_id")
+  instagramUsername String   @default("") @map("instagram_username")
+  /// Utilisée par le site (messages, Lead Ads, publication). Une page trouvée mais pas cochée reste false.
+  enabled           Boolean  @default(false)
+  /// Abonnement de la page aux webhooks de l'application (messages, Lead Ads) réussi.
+  subscribed        Boolean  @default(false)
+  lastError         String   @default("") @map("last_error")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("meta_pages")
 }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { ACADEMY_NAME, formationHref } from "@/lib/academies";
 import { formatPrice } from "@/lib/formations";
-import { listAdminFormations } from "./data";
+import { listAdminFormations, listMetaPages } from "./data";
 import { FormationRowActions } from "./FormationRowActions";
 
 export const metadata: Metadata = { title: "Formations · Espace admin" };
@@ -16,7 +16,7 @@ const STATUS = {
 
 /** Gestion des formations (#36). */
 export default async function AdminFormationsPage() {
-  const formations = await listAdminFormations();
+  const [formations, pages] = await Promise.all([listAdminFormations(), listMetaPages()]);
 
   return (
     <section>
@@ -63,7 +63,7 @@ export default async function AdminFormationsPage() {
                     {f.nextSessionDate ? `session le ${new Date(f.nextSessionDate).toLocaleDateString("fr-FR", { timeZone: "UTC" })}` : "date à fixer"} · {f.registrationCount} demande(s) · ordre {f.position}
                   </p>
                 </div>
-                <FormationRowActions id={f.id} name={f.name} href={formationHref(f)} status={f.status} registrationCount={f.registrationCount} />
+                <FormationRowActions id={f.id} name={f.name} href={formationHref(f)} status={f.status} registrationCount={f.registrationCount} pages={pages} />
               </li>
             );
           })}

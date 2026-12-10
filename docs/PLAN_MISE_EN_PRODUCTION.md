@@ -1,5 +1,8 @@
 # Plan de mise en production
 
+> **Choix final : option D (Vercel + Neon + Vercel Blob).** Ce plan est l'étude faite avant ce choix. Voir la
+> section « Déploiement Vercel + Neon » du README et [PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md).
+
 ## 1. Recommandation principale
 
 Pour le projet actuel, la solution la plus adaptée est un **VPS Docker Europe/Tunisie** avec :

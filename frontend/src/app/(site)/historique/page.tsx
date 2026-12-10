@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { connection } from "next/server";
 import { HistoryTimeline } from "@/components/HistoryTimeline";
 import { PageIntro } from "@/components/PageIntro";
@@ -8,8 +9,7 @@ import { getDictionary } from "@/lib/i18n/server";
 import { getHeroClips } from "@/lib/home-page-data";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
-  return { title: t.history.metaTitle, description: t.history.intro };
+  return pageMetadata("historique");
 }
 
 /** Historique des formations (admin › Historique), filtrable par académie et par formation (?academy=tsa&activite=k9). */

@@ -1,6 +1,6 @@
 import { config } from "../../config.js";
 import { HttpError } from "../../lib/errors.js";
-import { GraphError, graphRequest, pageAccess } from "../meta/graph.js";
+import { accessFor, GraphError, graphRequest, metaPagesReady } from "../meta/graph.js";
 
 /**
  * Messages de la page Facebook (Messenger) et du compte Instagram relié à la page (Instagram Direct) :
@@ -8,7 +8,8 @@ import { GraphError, graphRequest, pageAccess } from "../meta/graph.js";
  * Doc : https://developers.facebook.com/docs/messenger-platform
  */
 
-export const messengerEnabled = () => Boolean(config.messenger.pageAccessToken);
+/** Une page au moins est reliée (variables d'environnement ou pages de l'admin). */
+export const messengerEnabled = () => metaPagesReady();
 
 /** Meta n'autorise une réponse « standard » que dans les 24 h qui suivent le dernier message du contact. */
 export const REPLY_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -30,8 +31,8 @@ function replyError(err: unknown, channel: PageChannel): never {
 }
 
 /** Envoie un texte au contact (PSID ou IGSID) et renvoie l'identifiant du message chez Meta (mid). */
-export async function sendText(contactId: string, text: string, channel: PageChannel = "messenger"): Promise<string> {
-  const { token } = await pageAccess();
+export async function sendText(contactId: string, text: string, channel: PageChannel = "messenger", accountId?: string | null): Promise<string> {
+  const { token } = await accessFor(accountId);
   const message =
     channel === "messenger"
       ? { recipient: { id: contactId }, messaging_type: "RESPONSE", message: { text } }
@@ -45,9 +46,9 @@ export async function sendText(contactId: string, text: string, channel: PageCha
 }
 
 /** Nom du contact (profil public pour la page) ; chaîne vide si Meta ne le donne pas. */
-export async function fetchContactName(contactId: string, channel: PageChannel = "messenger"): Promise<string> {
+export async function fetchContactName(contactId: string, channel: PageChannel = "messenger", accountId?: string | null): Promise<string> {
   try {
-    const { token } = await pageAccess();
+    const { token } = await accessFor(accountId);
     const fields = channel === "instagram" ? "name,username" : "name,first_name,last_name";
     const data = await graphRequest<{ name?: string; first_name?: string; last_name?: string; username?: string }>(
       `/${encodeURIComponent(contactId)}?fields=${fields}`,

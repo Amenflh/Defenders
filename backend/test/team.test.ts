@@ -58,6 +58,7 @@ describe("comptes de l'équipe et droits", () => {
     assert.equal((await as("/api/admin/settings/site")).status, 200);
     assert.equal((await as("/api/admin/settings/site", { method: "PUT", body: { brandName: "Pirate" } })).status, 403);
     assert.equal((await as("/api/admin/settings/autre", { method: "PUT", body: {} })).status, 403);
+    assert.equal((await as("/api/admin/settings/seo", { method: "PUT", body: { noindex: true } })).status, 403);
   });
 
   it("un droit ajouté s'applique tout de suite, sans reconnexion", async () => {
@@ -65,6 +66,11 @@ describe("comptes de l'équipe et droits", () => {
     assert.equal(res.status, 200);
     assert.equal((await api("/api/admin/contacts", { token: staffToken })).status, 200);
     assert.equal((await api("/api/admin/security-quotes", { token: staffToken })).status, 403);
+    // SEO (admin › SEO) : droit « contenu », puis lu par le site public.
+    await api(`/api/admin/team/${staffId}`, { method: "PATCH", token: await adminToken(), body: { permissions: ["contenu"] } });
+    const seo = { googleVerification: "abc123", pages: { home: { fr: { title: "Accueil" } } } };
+    assert.equal((await api("/api/admin/settings/seo", { method: "PUT", token: staffToken, body: seo })).status, 200);
+    assert.deepEqual((await api("/api/content/settings/seo")).body.value, seo);
   });
 
   it("garde toujours un administrateur", async () => {

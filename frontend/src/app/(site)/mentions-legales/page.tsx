@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { PageIntro } from "@/components/PageIntro";
 import { getDictionary } from "@/lib/i18n/server";
 import { getContacts, getSiteSettings } from "@/lib/settings";
 import { site } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
-  return { title: t.pages.legal.mentions.title, description: t.pages.legal.mentions.description };
+  return pageMetadata("mentions");
 }
 
 export default async function LegalPage() {

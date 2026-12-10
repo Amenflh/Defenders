@@ -6,7 +6,9 @@ import { deleteFormation, setFormationStatus } from "./actions";
 import { publishFormationOnFacebookAction } from "../meta-actions";
 
 /** Actions rapides d'une ligne : modifier, publier / dépublier, archiver, supprimer. */
-export function FormationRowActions({ id, name, href, status, registrationCount }: { id: number; name: string; href: string; status: string; registrationCount: number }) {
+export function FormationRowActions({ id, name, href, status, registrationCount, pages = [] }: { id: number; name: string; href: string; status: string; registrationCount: number; pages?: { pageId: string; name: string }[] }) {
+  // Plusieurs pages reliées : on choisit où publier.
+  const [pageId, setPageId] = useState(pages[0]?.pageId ?? "");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [posted, setPosted] = useState<string | null>(null);
@@ -27,6 +29,11 @@ export function FormationRowActions({ id, name, href, status, registrationCount 
         {status === "published" ? (
           <>
             <Link href={href} target="_blank" className={btn}>Voir</Link>
+            {pages.length > 1 && (
+              <select value={pageId} onChange={(e) => setPageId(e.target.value)} aria-label="Page Facebook où publier" className="min-h-8 border border-line bg-ink px-2 text-xs text-bone">
+                {pages.map((p) => <option key={p.pageId} value={p.pageId}>{p.name}</option>)}
+              </select>
+            )}
             <button
               type="button"
               disabled={pending}
@@ -37,7 +44,7 @@ export function FormationRowActions({ id, name, href, status, registrationCount 
                 startTransition(async () => {
                   setError(null);
                   setPosted(null);
-                  const res = await publishFormationOnFacebookAction(id, message.trim());
+                  const res = await publishFormationOnFacebookAction(id, message.trim(), pageId || undefined);
                   if (res.ok) setPosted(res.url);
                   else setError(res.error);
                 });

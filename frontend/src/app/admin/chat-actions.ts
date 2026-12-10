@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import type { ChatContact, ChatMessage, ConversationSummary, SendResult, ThreadResult } from "@/lib/chat";
+import type { ChatContact, ChatMessage, ConversationSummary, MetaAccount, SendResult, ThreadResult } from "@/lib/chat";
 import { apiFetch, teamLoginUrl } from "@/lib/session";
 
 async function adminFetch(path: string, init?: RequestInit) {
@@ -15,6 +15,12 @@ export async function listConversationsAction(): Promise<{ conversations: Conver
   return res?.ok ? ((await res.json()) as { conversations: ConversationSummary[]; unread: number }) : null;
 }
 
+/** Pages Facebook (et comptes Instagram) reliées dans l'admin. */
+export async function listMetaAccountsAction(): Promise<MetaAccount[]> {
+  const res = await adminFetch("/api/admin/meta/pages/accounts");
+  return res?.ok ? ((await res.json()) as { pages: MetaAccount[] }).pages : [];
+}
+
 export async function getAdminUnreadAction(): Promise<number> {
   const res = await adminFetch("/api/admin/chat/unread");
   return res?.ok ? ((await res.json()) as { unread: number }).unread : 0;
@@ -25,6 +31,12 @@ export async function getConversationAction(id: number, after?: number): Promise
   if (!res?.ok) return { ok: false };
   const data = (await res.json()) as { messages: ChatMessage[]; clientReadAt: string | null; user: ChatContact };
   return { ok: true, messages: data.messages, readAt: data.clientReadAt, user: data.user };
+}
+
+/** Conversation traitée sans réponse ici (appel, réponse ailleurs) : quitte « admin doit répondre ». */
+export async function markHandledAction(id: number): Promise<boolean> {
+  const res = await adminFetch(`/api/admin/chat/${id}/traite`, { method: "POST" });
+  return !!res?.ok;
 }
 
 export async function replyAction(id: number, body: string): Promise<SendResult> {

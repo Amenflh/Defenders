@@ -33,4 +33,8 @@ export const getContactRequests = cache(async () => (await get<{ contacts: Admin
 /** null : devis impossibles à charger. */
 export const getSecurityQuotes = cache(async () => (await get<{ quotes: SecurityQuote[] }>("/api/admin/security-quotes"))?.quotes ?? null);
 export const getAdminUnread = cache(async () => (await get<{ unread: number }>("/api/admin/chat/unread"))?.unread ?? 0);
+/** Centre d'appel : contacts à traiter aujourd'hui (0 sans le droit « appels »). */
+export const getCallsDue = cache(async () => (await get<{ due: number }>("/api/admin/appels/due"))?.due ?? 0);
+/** Pages Facebook dont la connexion a expiré (0 sans droit). */
+export const getBrokenPages = cache(async () => (await get<{ broken?: number }>("/api/admin/meta/pages/accounts"))?.broken ?? 0);
 export const getAdminSettings = cache(async () => (await get<{ value: Record<string, unknown> }>("/api/admin/settings/site"))?.value ?? {});
