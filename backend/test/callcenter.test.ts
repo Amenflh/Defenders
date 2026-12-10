@@ -166,4 +166,19 @@ describe("centre d'appel dans l'admin", () => {
     assert.match(String(csv.body), /Walid/);
     assert.equal((await api(`/api/admin/appels/${manual.body.lead.id}`, { method: "DELETE", token })).status, 204);
   });
+
+  it("résultats par origine et e-mail du matin (tâche planifiée protégée)", async () => {
+    const token = await adminToken();
+    const stats = await api("/api/admin/appels/stats", { token });
+    assert.equal(stats.status, 200);
+    const messenger = stats.body.rows.find((r: { ad: string | null; source: string }) => !r.ad && r.source === "messenger");
+    assert.ok(messenger.total >= 1);
+
+    assert.equal((await api("/api/cron/appels")).status, 401);
+    assert.equal((await api("/api/cron/appels", { headers: { authorization: "Bearer faux" } })).status, 401);
+    const run = await api("/api/cron/appels", { headers: { authorization: "Bearer test-cron-secret" } });
+    assert.equal(run.status, 200);
+    assert.ok(run.body.leads >= 1);
+    assert.equal(run.body.sent, 0, "aucun e-mail réel pendant les tests");
+  });
 });

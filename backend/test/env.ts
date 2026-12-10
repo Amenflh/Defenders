@@ -34,4 +34,6 @@ Object.assign(process.env, {
   WHATSAPP_PHONE_NUMBER_ID: "1098765",
   META_CAPI_TOKEN: "test-capi-token",
   META_AD_ACCOUNT_ID: "act_123456",
+  // Tâches planifiées (e-mail du matin du centre d'appel).
+  CRON_SECRET: "test-cron-secret",
 });

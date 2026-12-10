@@ -43,6 +43,8 @@ export const config = {
   dbPoolMax: Math.min(100, Math.max(2, toInt(process.env.DB_POOL_MAX, 10))),
   /** Adresse publique du site (liens dans les e-mails). */
   siteUrl: (process.env.SITE_URL ?? "http://localhost:3001").replace(/\/+$/, ""),
+  /** Clé des tâches planifiées (Vercel Cron l'envoie en « Authorization: Bearer … ») ; vide = tâches désactivées. */
+  cronSecret: process.env.CRON_SECRET ?? "",
   /** Signature des jetons JWT (HS256) : au moins 32 caractères aléatoires. */
   jwt: {
     secret: jwtSecret(),

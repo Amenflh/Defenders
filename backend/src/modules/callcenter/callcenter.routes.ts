@@ -105,6 +105,31 @@ adminCallRoutes.get("/due", async (_req, res) => {
   res.json({ due: await prisma.callLead.count({ where: { OR: [{ status: "rappeler", callbackAt: { lte: endOfToday() } }, { status: "a_appeler" }] } }) });
 });
 
+/**
+ * Résultats par publicité : numéros reçus, intéressés et inscrits, par publicité d'origine (clic « Envoyer un
+ * message » ou formulaire Lead Ads) ; sans publicité, par origine.
+ */
+adminCallRoutes.get("/stats", async (_req, res) => {
+  const rows = await prisma.$queryRaw<{ ad: string | null; source: string; total: bigint; interested: bigint; registered: bigint; firstAt: Date; lastAt: Date }[]>`
+    SELECT COALESCE(c.source_ad_title, c.source_ad_id, r.source_ad) AS ad,
+           CASE WHEN COALESCE(c.source_ad_title, c.source_ad_id, r.source_ad) IS NULL THEN l.source ELSE '' END AS source,
+           COUNT(*)::bigint AS total,
+           COUNT(*) FILTER (WHERE l.status = 'interesse')::bigint AS interested,
+           COUNT(*) FILTER (WHERE l.status = 'inscrit' OR r.status = 'inscrit')::bigint AS registered,
+           MIN(l.created_at) AS "firstAt",
+           MAX(l.created_at) AS "lastAt"
+    FROM call_leads l
+    LEFT JOIN conversations c ON c.id = l.conversation_id
+    LEFT JOIN registrations r ON r.id = l.registration_id
+    GROUP BY 1, 2
+    ORDER BY total DESC, "lastAt" DESC
+    LIMIT 100`;
+  res.json({
+    rows: rows.map((row) => ({ ...row, total: Number(row.total), interested: Number(row.interested), registered: Number(row.registered) })),
+    sources: SOURCE_LABEL,
+  });
+});
+
 /** Export Excel (CSV, séparateur « ; », UTF-8 avec BOM) de la liste filtrée. */
 adminCallRoutes.get("/export.csv", validate({ query: listQuery }), async (req, res) => {
   const query = req.valid.query as z.infer<typeof listQuery>;

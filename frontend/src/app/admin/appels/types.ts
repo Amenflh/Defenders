@@ -42,5 +42,7 @@ export type LeadList = {
   sources: Record<string, string>;
 };
 
+export type AdStatRow = { ad: string | null; source: string; total: number; interested: number; registered: number; firstAt: string; lastAt: string };
+
 type Texts = { fr: string; en: string; ar: string };
 export type CallCenterSettings = { autoReply: boolean; ask: Texts; thanks: Texts };

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/session";
 import { AddLeadForm, AutoReplySettings, LeadRow } from "./CallCenter";
-import { STATUS, STATUS_KEYS, type CallCenterSettings, type LeadList } from "./types";
+import { STATUS, STATUS_KEYS, type AdStatRow, type CallCenterSettings, type LeadList } from "./types";
 
 export const metadata: Metadata = { title: "Centre d'appel · Espace admin" };
 
@@ -33,9 +33,10 @@ export default async function CallCenterPage({ searchParams }: { searchParams: P
   if (params.source) query.set("source", params.source);
   if (params.q) query.set("q", params.q);
 
-  const [list, settings] = await Promise.all([
+  const [list, settings, stats] = await Promise.all([
     load<LeadList>(`/api/admin/appels?${query}`),
     load<{ settings: CallCenterSettings }>("/api/admin/appels/settings"),
+    load<{ rows: AdStatRow[]; sources: Record<string, string> }>("/api/admin/appels/stats"),
   ]);
 
   /** Lien qui garde les filtres en cours et change ceux donnés. */
@@ -145,6 +146,8 @@ export default async function CallCenterPage({ searchParams }: { searchParams: P
         </>
       )}
 
+      {stats && stats !== "forbidden" && stats.rows.length > 0 && <AdResults rows={stats.rows} sources={stats.sources} />}
+
       {settings && settings !== "forbidden" && <AutoReplySettings initial={settings.settings} />}
     </section>
   );
@@ -156,5 +159,42 @@ function Stat({ label, value, tone, href }: { label: string; value: number; tone
       <p className="text-xs uppercase tracking-wider text-mist">{label}</p>
       <p className={`mt-2 font-display text-3xl ${tone}`}>{value}</p>
     </Link>
+  );
+}
+
+/** Ce que rapporte chaque publicité : numéros reçus, intéressés, inscrits. */
+function AdResults({ rows, sources }: { rows: AdStatRow[]; sources: Record<string, string> }) {
+  const rate = (part: number, total: number) => (total ? `${Math.round((part / total) * 100)} %` : "—");
+  return (
+    <section className="mt-10 border border-line bg-ink-2/40 p-5 sm:p-6">
+      <h2 className="font-display text-xl uppercase text-bone">Résultats par publicité</h2>
+      <p className="mt-1 mb-5 max-w-3xl text-sm text-mist">
+        Combien de numéros chaque publicité a apportés, et combien sont devenus inscrits. Une publicité qui donne beaucoup de numéros mais peu d&apos;inscrits attire les mauvaises personnes.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] text-start text-sm">
+          <thead>
+            <tr className="border-b border-line text-xs uppercase tracking-wider text-mist">
+              <th scope="col" className="py-2 pe-4 text-start font-normal">Publicité / origine</th>
+              <th scope="col" className="py-2 pe-4 text-end font-normal">Numéros</th>
+              <th scope="col" className="py-2 pe-4 text-end font-normal">Intéressés</th>
+              <th scope="col" className="py-2 pe-4 text-end font-normal">Inscrits</th>
+              <th scope="col" className="py-2 text-end font-normal">Taux d&apos;inscription</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={`${row.ad}-${row.source}`} className="border-b border-line/60">
+                <td className="py-2.5 pe-4 text-bone">{row.ad ? row.ad : <span className="text-mist">Sans publicité · {sources[row.source] ?? row.source}</span>}</td>
+                <td className="py-2.5 pe-4 text-end text-bone">{row.total}</td>
+                <td className="py-2.5 pe-4 text-end text-violet-300">{row.interested}</td>
+                <td className="py-2.5 pe-4 text-end text-emerald-400">{row.registered}</td>
+                <td className="py-2.5 text-end text-bone">{rate(row.registered, row.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
