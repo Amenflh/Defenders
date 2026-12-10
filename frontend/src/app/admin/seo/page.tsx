@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { formationHref, type Academy } from "@/lib/academies";
+import { localize, type Translations } from "@/lib/formation-i18n";
 import { LOCALES } from "@/lib/i18n/config";
 import { dictionaries } from "@/lib/i18n/dictionaries";
 import { applyOverrides } from "@/lib/i18n/overrides";
@@ -12,7 +14,7 @@ import { SeoEditor, type SeoDefaults } from "./SeoEditor";
 
 export const metadata: Metadata = { title: "SEO · Espace admin" };
 
-type FormationSummary = { id: number; name: string; summary: string; headline: string; status: string; coverUrl: string | null };
+type FormationSummary = { id: number; slug: string; academy: Academy; name: string; summary: string; headline: string; status: string; translations?: Translations };
 
 /** Référencement du site : Google Search Console, titres et descriptions des pages, textes des images. */
 export default async function AdminSeoPage() {
@@ -29,15 +31,23 @@ export default async function AdminSeoPage() {
   const formations = formationsRes?.ok ? ((await formationsRes.json()) as { formations: FormationSummary[] }).formations : null;
 
   // Textes repris quand un champ reste vide : ceux du site, dans chaque langue.
+  const dictionary = Object.fromEntries(LOCALES.map((locale) => [locale, applyOverrides(dictionaries[locale], overrides[locale])])) as Record<(typeof LOCALES)[number], ReturnType<typeof applyOverrides>>;
   const defaults = Object.fromEntries(
     SEO_PAGES.map(({ key }) => [
       key,
-      Object.fromEntries(LOCALES.map((locale) => {
-        const t = applyOverrides(dictionaries[locale], overrides[locale]);
-        return [locale, seoFallback(key, t, homeSeo(settings, locale, t))];
-      })),
+      Object.fromEntries(LOCALES.map((locale) => [locale, seoFallback(key, dictionary[locale], homeSeo(settings, locale, dictionary[locale]))])),
     ]),
   ) as SeoDefaults;
+  // Formations publiées : nom et résumé de chaque langue, repris par défaut sur Google.
+  const formationSeo = formations?.filter((f) => f.status === "published").map((source) => ({
+    id: source.id,
+    name: source.name,
+    path: formationHref(source),
+    defaults: Object.fromEntries(LOCALES.map((locale) => {
+      const f = localize(source, locale);
+      return [locale, { title: dictionary[locale].pages.formation.imageAlt(f.name), description: f.summary || f.headline }];
+    })) as SeoDefaults[keyof SeoDefaults],
+  })) ?? null;
 
   return (
     <section>
@@ -59,7 +69,7 @@ export default async function AdminSeoPage() {
           siteUrl={siteUrl()}
           weakImages={images?.filter((m) => isWeakAlt(m.title)).map(({ id, url, title }) => ({ id, url, title })) ?? null}
           imageCount={images?.length ?? 0}
-          formations={formations?.filter((f) => f.status === "published").map(({ id, name, summary, headline }) => ({ id, name, description: summary || headline })) ?? null}
+          formations={formationSeo}
         />
       )}
     </section>

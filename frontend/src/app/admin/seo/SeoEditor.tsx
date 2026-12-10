@@ -10,7 +10,7 @@ import { saveImageAltAction, saveSeoAction } from "./actions";
 
 export type SeoDefaults = Record<SeoPageKey, Record<Locale, { title: string; description: string }>>;
 type WeakImage = { id: number; url: string; title: string };
-type FormationCheck = { id: number; name: string; description: string };
+type FormationSeo = { id: number; name: string; path: string; defaults: Record<Locale, { title: string; description: string }> };
 
 const input = "w-full border border-line bg-ink px-3 py-3 text-sm text-bone placeholder:text-mist/60 focus:border-gold focus:outline-none";
 
@@ -21,7 +21,7 @@ export function SeoEditor({ initial, defaults, siteName, siteUrl, weakImages, im
   siteUrl: string;
   weakImages: WeakImage[] | null;
   imageCount: number;
-  formations: FormationCheck[] | null;
+  formations: FormationSeo[] | null;
 }) {
   const [value, setValue] = useState<SeoSettings>(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
@@ -46,6 +46,14 @@ export function SeoEditor({ initial, defaults, siteName, siteUrl, weakImages, im
     setValue((old) => ({
       ...old,
       pages: { ...old.pages, [key]: { ...old.pages?.[key], [locale]: { ...old.pages?.[key]?.[locale], [field]: text } } },
+    }));
+    setMessage(null);
+  };
+  const setFormation = (id: number, field: keyof SeoText, text: string) => {
+    const key = String(id);
+    setValue((old) => ({
+      ...old,
+      formations: { ...old.formations, [key]: { ...old.formations?.[key], [locale]: { ...old.formations?.[key]?.[locale], [field]: text } } },
     }));
     setMessage(null);
   };
@@ -121,29 +129,10 @@ export function SeoEditor({ initial, defaults, siteName, siteUrl, weakImages, im
           ))}
         </div>
         <div className="grid gap-4 xl:grid-cols-2">
-          {SEO_PAGES.map((page) => {
-            const text = value.pages?.[page.key]?.[locale] ?? {};
-            const fallback = defaults[page.key][locale];
-            const title = text.title?.trim() || fallback.title;
-            const description = text.description?.trim() || fallback.description;
-            return (
-              <article key={page.key} className="border border-line bg-ink-2 p-4" dir={dirFor(locale)}>
-                <div className="mb-3 flex items-baseline justify-between gap-3" dir="ltr">
-                  <h3 className="font-display text-lg uppercase text-bone">{page.label}</h3>
-                  <a href={page.path || "/"} target="_blank" className="text-xs text-gold underline">{page.path || "/"}</a>
-                </div>
-                <label className="block text-xs text-mist">Titre
-                  <input value={text.title ?? ""} onChange={(e) => setPage(page.key, "title", e.target.value)} placeholder={fallback.title} maxLength={120} className={`mt-1 ${input}`} />
-                </label>
-                <Counter length={title.length} max={SEO_LIMITS.title} />
-                <label className="mt-2 block text-xs text-mist">Description
-                  <textarea value={text.description ?? ""} onChange={(e) => setPage(page.key, "description", e.target.value)} placeholder={fallback.description} maxLength={320} rows={3} className={`mt-1 ${input}`} />
-                </label>
-                <Counter length={description.length} max={SEO_LIMITS.description} min={SEO_LIMITS.descriptionMin} />
-                <GooglePreview title={page.key === "home" ? title : `${title} | ${siteName}`} url={`${siteUrl}${page.path}`} description={description} />
-              </article>
-            );
-          })}
+          {SEO_PAGES.map((page) => (
+            <SeoCard key={page.key} label={page.label} path={page.path} locale={locale} siteName={siteName} siteUrl={siteUrl} home={page.key === "home"}
+              text={value.pages?.[page.key]?.[locale] ?? {}} fallback={defaults[page.key][locale]} onChange={(field, text) => setPage(page.key, field, text)} />
+          ))}
         </div>
       </Panel>
 
@@ -162,30 +151,39 @@ export function SeoEditor({ initial, defaults, siteName, siteUrl, weakImages, im
       </Panel>
 
       {/* ---------------- Formations */}
-      <Panel title="Formations publiées" intro="Chaque formation a sa page : Google affiche son nom et son résumé. Un résumé de 70 à 160 caractères donne le meilleur résultat.">
+      <Panel title="Pages des formations" intro="Chaque formation publiée a sa page. Vide : Google affiche le nom et le résumé de la formation (en gris). Même langue que ci-dessus.">
         {formations === null ? (
           <p role="alert" className="text-sm text-red-300">Impossible de charger les formations.</p>
         ) : formations.length === 0 ? (
           <p className="text-sm text-mist">Aucune formation publiée.</p>
         ) : (
-          <ul className="divide-y divide-line border border-line">
-            {formations.map((f) => {
-              const length = f.description.trim().length;
-              const ok = length >= SEO_LIMITS.descriptionMin && length <= SEO_LIMITS.description;
-              return (
-                <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 bg-ink-2 px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="text-sm text-bone">{f.name}</p>
-                    <p className={`text-xs ${ok ? "text-mist" : "text-amber-300"}`}>
-                      Résumé : {length} caractères{ok ? "" : length < SEO_LIMITS.descriptionMin ? " · trop court" : " · sera coupé par Google"}
-                    </p>
-                  </div>
-                  <Link href={`/admin/formations/${f.id}`} className="inline-flex min-h-10 items-center text-xs uppercase text-gold">Modifier</Link>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="grid gap-4 xl:grid-cols-2">
+            {formations.map((f) => (
+              <SeoCard key={f.id} label={f.name} path={f.path} locale={locale} siteName={siteName} siteUrl={siteUrl}
+                text={value.formations?.[String(f.id)]?.[locale] ?? {}} fallback={f.defaults[locale]} onChange={(field, text) => setFormation(f.id, field, text)}
+                extra={<Link href={`/admin/formations/${f.id}`} className="text-xs text-gold underline">Modifier la formation</Link>} />
+            ))}
+          </div>
         )}
+      </Panel>
+
+      {/* ---------------- Assistants IA */}
+      <Panel title="Assistants IA (ChatGPT, Claude, Perplexity, Gemini)" intro="Les assistants IA répondent de plus en plus à la place de Google. Le site leur fournit une fiche lisible (llms.txt) et des données structurées (formations, questions fréquentes, fil d'Ariane) pour qu'ils citent Defenders.">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <label className="flex cursor-pointer items-start gap-3 border border-line bg-ink p-4 text-sm">
+            <input type="checkbox" checked={value.aiCrawlers !== false} onChange={(e) => set({ aiCrawlers: e.target.checked })} className="mt-1 size-4 accent-[var(--color-gold)]" />
+            <span>
+              <span className="block text-bone">Autoriser les assistants IA à lire le site</span>
+              <span className="mt-1 block text-xs text-mist">Conseillé. Décoché : ChatGPT, Claude, Perplexity et Gemini ne lisent plus le site et ne peuvent plus le recommander.</span>
+            </span>
+          </label>
+          <label className="block text-xs text-mist">Présentation de l'académie pour les IA (2 à 4 phrases ; vide : l'accroche du site)
+            <textarea value={value.aiSummary ?? ""} onChange={(e) => set({ aiSummary: e.target.value })} rows={4} maxLength={600} placeholder="Defenders Academy forme les coachs sportifs et les agents de sécurité à Hammamet : formations certifiantes…" className={`mt-2 ${input}`} />
+          </label>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-4 text-xs">
+          <a href="/llms.txt" target="_blank" className="text-gold underline">Voir la fiche llms.txt</a>
+        </div>
       </Panel>
 
       {/* ---------------- Enregistrer */}
@@ -201,6 +199,39 @@ export function SeoEditor({ initial, defaults, siteName, siteUrl, weakImages, im
         </div>
       </div>
     </div>
+  );
+}
+
+function SeoCard({ label, path, locale, siteName, siteUrl, home = false, text, fallback, onChange, extra }: {
+  label: string;
+  path: string;
+  locale: Locale;
+  siteName: string;
+  siteUrl: string;
+  home?: boolean;
+  text: SeoText;
+  fallback: { title: string; description: string };
+  onChange: (field: keyof SeoText, text: string) => void;
+  extra?: React.ReactNode;
+}) {
+  const title = text.title?.trim() || fallback.title;
+  const description = text.description?.trim() || fallback.description;
+  return (
+    <article className="border border-line bg-ink-2 p-4" dir={dirFor(locale)}>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3" dir="ltr">
+        <h3 className="font-display text-lg uppercase text-bone">{label}</h3>
+        <span className="flex gap-3">{extra}<a href={path || "/"} target="_blank" className="text-xs text-gold underline">{path || "/"}</a></span>
+      </div>
+      <label className="block text-xs text-mist">Titre
+        <input value={text.title ?? ""} onChange={(e) => onChange("title", e.target.value)} placeholder={fallback.title} maxLength={120} className={`mt-1 ${input}`} />
+      </label>
+      <Counter length={title.length} max={SEO_LIMITS.title} />
+      <label className="mt-2 block text-xs text-mist">Description
+        <textarea value={text.description ?? ""} onChange={(e) => onChange("description", e.target.value)} placeholder={fallback.description} maxLength={320} rows={3} className={`mt-1 ${input}`} />
+      </label>
+      <Counter length={description.length} max={SEO_LIMITS.description} min={SEO_LIMITS.descriptionMin} />
+      <GooglePreview title={home ? title : `${title} | ${siteName}`} url={`${siteUrl}${path}`} description={description} />
+    </article>
   );
 }
 

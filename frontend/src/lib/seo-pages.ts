@@ -10,6 +10,7 @@ export const SEO_PAGES = [
   { key: "quiz", label: "Trouver ma formation", path: "/trouver-ma-formation" },
   { key: "planning", label: "Planning", path: "/planning" },
   { key: "historique", label: "Historique", path: "/historique" },
+  { key: "blog", label: "Blog", path: "/blog" },
   { key: "contact", label: "Contact", path: "/contact" },
   { key: "mentions", label: "Mentions légales", path: "/mentions-legales" },
   { key: "privacy", label: "Politique de confidentialité", path: "/politique-de-confidentialite" },
@@ -30,7 +31,16 @@ export type SeoSettings = {
   /** Cache tout le site aux moteurs de recherche (site en test). */
   noindex?: boolean;
   pages?: Partial<Record<SeoPageKey, Partial<Record<Locale, SeoText>>>>;
+  /** Titre et description Google propres à une formation (clé : identifiant de la formation). */
+  formations?: Record<string, Partial<Record<Locale, SeoText>>>;
+  /** false : les robots des assistants IA (ChatGPT, Claude, Perplexity, Gemini…) ne lisent plus le site. */
+  aiCrawlers?: boolean;
+  /** Présentation de l'académie pour les assistants IA (début de /llms.txt). */
+  aiSummary?: string;
 };
+
+/** Robots des assistants IA, autorisés par défaut (le site peut alors être cité dans leurs réponses). */
+export const AI_CRAWLERS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "PerplexityBot", "Google-Extended", "Applebot-Extended", "CCBot"] as const;
 
 /** Longueurs conseillées par Google (au-delà, le texte est coupé dans les résultats). */
 export const SEO_LIMITS = { title: 60, description: 160, descriptionMin: 70 } as const;
@@ -64,6 +74,7 @@ export function seoFallback(key: SeoPageKey, t: Dictionary, home: { title: strin
     case "quiz": return { title: t.pages.quiz.title, description: t.pages.quiz.metaDescription };
     case "planning": return { title: t.planning.title, description: t.planning.intro };
     case "historique": return { title: t.history.metaTitle, description: t.history.intro };
+    case "blog": return { title: t.blog.title, description: t.blog.metaDescription };
     case "contact": return { title: t.contact.title, description: t.contact.intro };
     case "mentions": return { title: legal.mentions.title, description: legal.mentions.description };
     case "privacy": return { title: legal.privacy.title, description: legal.privacy.description };
