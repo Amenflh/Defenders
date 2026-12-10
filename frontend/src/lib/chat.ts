@@ -1,7 +1,8 @@
 /** Types partagés de la discussion client ↔ équipe (réponses de /api/me/chat et /api/admin/chat). */
 
 export type ChatSender = "client" | "admin";
-export type ChatMessage = { id: number; sender: ChatSender; body: string; createdAt: string };
+/** `automatic` : réponse automatique du site (demande du numéro, remerciement). */
+export type ChatMessage = { id: number; sender: ChatSender; body: string; createdAt: string; automatic?: boolean };
 
 /** Résultat d'un chargement de fil : `readAt` = dernière lecture par l'autre côté (pour l'indicateur « Lu »). */
 export type ThreadResult = { ok: true; messages: ChatMessage[]; readAt: string | null } | { ok: false };
@@ -20,6 +21,8 @@ export type ConversationSummary = {
   messenger: MessengerInfo | null;
   lastMessage: ChatMessage | null;
   unread: number;
+  /** « Admin doit répondre » : le contact a écrit sans laisser de numéro après la réponse automatique. */
+  needsReply?: boolean;
 };
 
 export const MAX_CHAT_MESSAGE = 2000;

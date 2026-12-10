@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { config } from "../../config.js";
 import { ensureConversation, MAX_BODY, recordMessage } from "../meta/inbox.js";
+import { afterInboundMessage } from "../callcenter/callcenter.service.js";
 import { handleLeadgen, type LeadgenChange } from "../meta/leads.service.js";
 import { fetchContactName, type PageChannel } from "./messenger.graph.js";
 
@@ -73,7 +74,7 @@ async function handleEvent(event: MessagingEvent, channel: PageChannel): Promise
   const conversationId = await ensureConversation(channel, contactId, () => fetchContactName(contactId, channel), ad);
   if (!body) return;
 
-  await recordMessage({
+  const inserted = await recordMessage({
     channel,
     conversationId,
     body,
@@ -81,6 +82,8 @@ async function handleEvent(event: MessagingEvent, channel: PageChannel): Promise
     at: event.timestamp ? new Date(event.timestamp) : new Date(),
     echo,
   });
+  // Nouveau message du contact : numéro → centre d'appel, sinon réponse automatique ou « admin doit répondre ».
+  if (inserted && !echo) await afterInboundMessage({ channel, conversationId, contactId, body });
 }
 
 /** Traite un lot d'événements du webhook, dans l'ordre (Meta regroupe parfois plusieurs messages). */

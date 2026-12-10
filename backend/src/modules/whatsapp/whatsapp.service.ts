@@ -1,3 +1,4 @@
+import { afterInboundMessage } from "../callcenter/callcenter.service.js";
 import { ensureConversation, MAX_BODY, recordMessage } from "../meta/inbox.js";
 
 /**
@@ -63,7 +64,7 @@ export async function handleWhatsappWebhook(payload: WhatsappPayload): Promise<v
         // Publicité « Cliquer pour WhatsApp » : mémorisée comme pour Messenger.
         const ad = message.referral?.source_type === "ad" && message.referral.source_id ? { id: message.referral.source_id, title: message.referral.headline ?? null } : null;
         const conversationId = await ensureConversation("whatsapp", from, async () => names.get(from) || `+${from}`, ad);
-        await recordMessage({
+        const inserted = await recordMessage({
           channel: "whatsapp",
           conversationId,
           body,
@@ -71,6 +72,7 @@ export async function handleWhatsappWebhook(payload: WhatsappPayload): Promise<v
           at: message.timestamp ? new Date(Number(message.timestamp) * 1000) : new Date(),
           echo: false,
         });
+        if (inserted) await afterInboundMessage({ channel: "whatsapp", conversationId, contactId: from, body });
       }
     }
   }

@@ -25,6 +25,8 @@ async function ignoreMissingTable<T>(operation: Promise<T>): Promise<T | undefin
 
 export async function resetDb(): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    await ignoreMissingTable(tx.callEvent.deleteMany());
+    await ignoreMissingTable(tx.callLead.deleteMany());
     await ignoreMissingTable(tx.payment.deleteMany());
     await ignoreMissingTable(tx.chatMessage.deleteMany());
     await ignoreMissingTable(tx.conversation.deleteMany());
@@ -35,7 +37,7 @@ export async function resetDb(): Promise<void> {
     await ignoreMissingTable(tx.registration.deleteMany());
     await ignoreMissingTable(tx.authSession.deleteMany());
     await ignoreMissingTable(tx.user.deleteMany());
-    await ignoreMissingTable(tx.siteSetting.deleteMany({ where: { key: "paiements" } }));
+    await ignoreMissingTable(tx.siteSetting.deleteMany({ where: { key: { in: ["paiements", "callcenter"] } } }));
     // Disque lent (PC de développement) : les 5 s par défaut ne suffisent pas toujours.
   }, { timeout: 60_000 });
   await ensureSeedData();

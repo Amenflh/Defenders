@@ -45,34 +45,39 @@ export async function ensureConversation(channel: MetaChannel, contactId: string
  * Enregistre un message reçu du contact, ou envoyé par l'entreprise hors du site (écho : Meta Business Suite,
  * application WhatsApp Business…). Prévient l'équipe par e-mail au premier message non lu d'une série.
  */
-export async function recordMessage(input: { channel: MetaChannel; conversationId: number; body: string; externalId: string | null; at: Date; echo: boolean }): Promise<void> {
+export async function recordMessage(input: { channel: MetaChannel; conversationId: number; body: string; externalId: string | null; at: Date; echo: boolean }): Promise<boolean> {
   const { channel, conversationId, body, externalId, at, echo } = input;
   try {
     const result = await prisma.$transaction(async (tx) => {
       // Webhook renvoyé par Meta, ou écho d'une réponse déjà enregistrée par le site.
       if (externalId && (await tx.chatMessage.findUnique({ where: { externalId }, select: { id: true } }))) return null;
-      const conversation = await tx.conversation.findUniqueOrThrow({ where: { id: conversationId }, select: { adminReadAt: true, contactName: true } });
+      const conversation = await tx.conversation.findUniqueOrThrow({ where: { id: conversationId }, select: { adminReadAt: true, contactName: true, autoReplyAt: true } });
+      // Écho de notre réponse automatique arrivé avant son enregistrement : ce n'est pas une lecture par l'équipe.
+      const automatic = echo && !!conversation.autoReplyAt && Math.abs(at.getTime() - conversation.autoReplyAt.getTime()) < 120_000;
       const pendingBefore = echo
         ? 1
         : await tx.chatMessage.count({
             where: { conversationId, sender: "client", ...(conversation.adminReadAt ? { createdAt: { gt: conversation.adminReadAt } } : {}) },
           });
-      await tx.chatMessage.create({ data: { conversationId, sender: echo ? "admin" : "client", body, externalId, createdAt: at } });
+      await tx.chatMessage.create({ data: { conversationId, sender: echo ? "admin" : "client", body, externalId, createdAt: at, automatic } });
       await tx.conversation.update({
         where: { id: conversationId },
         // Une réponse envoyée hors du site vaut lecture par l'équipe.
-        data: echo ? { lastMessageAt: at, adminReadAt: at } : { lastMessageAt: at, lastInboundAt: at },
+        data: automatic ? { lastMessageAt: at } : echo ? { lastMessageAt: at, adminReadAt: at, needsReply: false } : { lastMessageAt: at, lastInboundAt: at },
       });
       return { notifyTeam: !echo && pendingBefore === 0, name: conversation.contactName };
     });
-    if (result?.notifyTeam) {
+    if (!result) return false;
+    if (result.notifyTeam) {
       runInBackground(
         notifyTeamOfMessage({ name: result.name || `Contact ${CHANNEL_LABEL[channel]}` }, body, channel).catch((err) =>
           console.error(`[${channel}] e-mail équipe non envoyé`, err),
         ),
       );
     }
+    return true;
   } catch (err) {
     if (!isUniqueViolation(err)) throw err; // doublon arrivé en même temps : déjà enregistré
+    return false;
   }
 }

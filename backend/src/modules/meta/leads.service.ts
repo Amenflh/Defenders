@@ -1,3 +1,4 @@
+import { leadFromRegistration } from "../callcenter/callcenter.service.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
 import { runInBackground } from "../../lib/background.js";
@@ -91,6 +92,7 @@ export async function handleLeadgen(change: LeadgenChange): Promise<void> {
       include: { formations: { select: { formation: { select: { slug: true, position: true } } } } },
     });
     console.info(`[leads] nouveau prospect Facebook ${row.id}`);
+    await leadFromRegistration(row, "facebook", lead.ad_name ?? "");
     const registration = toRegistrationDto(row);
     // Sans e-mail (formulaire sans cette question) : seule l'équipe est prévenue.
     runInBackground(sendRegistrationEmails(registration, undefined, { confirmation: Boolean(registration.email) }).catch((err) =>

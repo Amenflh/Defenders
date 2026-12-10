@@ -24,6 +24,7 @@ const MENU: { title: string; items: Item[] }[] = [
     items: [
       tab("aperçu", "statistiques"),
       tab("messages", "messages"),
+      page("centre d'appel", "/admin/appels", "appels"),
       tab("demandes d'information", "demandes"),
       tab("inscriptions", "demandes"),
       tab("devis sécurité", "devis"),
@@ -184,7 +185,7 @@ export function AdminShell({ user, access, identity, counts, newCount, notificat
                   <p className="hidden px-4 pb-2 text-[0.65rem] tracking-[0.2em] text-mist/70 uppercase lg:block">{group.title}</p>
                   {group.items.map((item) => {
                     const active = isActive(item);
-                    const count = item.tab ? counts[item.tab] : undefined;
+                    const count = counts[item.tab ?? item.label];
                     return (
                       <Link
                         key={item.href}

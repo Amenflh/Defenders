@@ -6,6 +6,7 @@
 export const PERMISSIONS = [
   "statistiques",
   "messages",
+  "appels",
   "demandes",
   "devis",
   "paiements",

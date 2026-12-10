@@ -144,6 +144,7 @@ export function ChatThread({ load, send, viewer, pollMs = 4000, empty, placehold
                 <div className={`max-w-[85%] px-3.5 py-2 text-sm leading-relaxed ${own ? "bg-gold text-ink" : "border border-line bg-ink-3 text-bone"}`}>
                   <p className="break-words whitespace-pre-wrap">{m.body}</p>
                   <p className={`mt-1 text-right text-[0.65rem] ${own ? "text-ink/70" : "text-mist"}`}>
+                    {m.automatic && viewer === "admin" && <span>Réponse automatique · </span>}
                     {timeFmt.format(new Date(m.createdAt))}
                     {m === lastOwn && <span> · {lastOwnRead ? "Lu" : "Envoyé"}</span>}
                   </p>

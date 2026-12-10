@@ -5,7 +5,7 @@ import { ChatThread } from "@/components/chat/ChatThread";
 import { Icon } from "@/components/Icon";
 import type { ConversationSummary } from "@/lib/chat";
 import { whatsappHref } from "@/lib/contact-links";
-import { getConversationAction, listConversationsAction, replyAction } from "./chat-actions";
+import { getConversationAction, listConversationsAction, markHandledAction, replyAction } from "./chat-actions";
 
 const LIST_POLL_MS = 10_000;
 const timeFmt = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Tunis" });
@@ -143,6 +143,7 @@ export function ChatInbox({ onUnreadChange }: { onUnreadChange?: (unread: number
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className={`truncate text-sm ${c.unread ? "font-semibold text-bone" : "text-bone/90"}`}>{c.user.name}</span>
                         {isMetaChannel(c.channel) && <ChannelBadge channel={c.channel} />}
+                        {c.needsReply && <span className="shrink-0 border border-red-400/60 bg-red-500/10 px-1.5 text-[11px] font-semibold text-red-300">À répondre</span>}
                       </span>
                       <span className="shrink-0 text-[0.65rem] text-mist">{when(c.lastMessageAt)}</span>
                     </span>
@@ -190,7 +191,11 @@ export function ChatInbox({ onUnreadChange }: { onUnreadChange?: (unread: number
                     )}
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {selected.needsReply && (
+                    <button type="button" title="Le contact attend une réponse : marquer comme traité (appelé, répondu ailleurs)" onClick={async () => { if (await markHandledAction(selected.id)) setConversations((list) => list?.map((c) => (c.id === selected.id ? { ...c, needsReply: false } : c)) ?? null); }}
+                      className="border border-red-400/60 px-3 py-1.5 text-xs uppercase tracking-wider text-red-300 hover:bg-red-500/10">Marquer traité</button>
+                  )}
                   {wa && <a href={wa} target="_blank" rel="noreferrer" className="border border-[#1fa855]/60 px-3 py-1.5 text-xs uppercase tracking-wider text-[#4ade80] hover:bg-[#1fa855]/10">WhatsApp</a>}
                   {selected.user.phone && <a href={`tel:${selected.user.phone.replace(/[^+\d]/g, "")}`} className="border border-line px-3 py-1.5 text-xs uppercase tracking-wider text-mist hover:border-gold hover:text-gold">Appeler</a>}
                   {selected.user.email && <a href={`mailto:${selected.user.email}`} className="border border-line px-3 py-1.5 text-xs uppercase tracking-wider text-mist hover:border-gold hover:text-gold">E-mail</a>}

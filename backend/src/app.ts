@@ -21,6 +21,7 @@ import {
 import { cmsAdminRoutes, cmsPublicRoutes } from "./modules/cms/cms.routes.js";
 import { cmsUploadsStatic, uploadRoutes } from "./modules/uploads/upload.routes.js";
 import { adminChatRoutes, myChatRoutes } from "./modules/chat/chat.routes.js";
+import { adminCallRoutes } from "./modules/callcenter/callcenter.routes.js";
 import { adminTeamRoutes } from "./modules/team/team.routes.js";
 import { messengerWebhookRoutes } from "./modules/messenger/messenger.routes.js";
 import { whatsappWebhookRoutes } from "./modules/whatsapp/whatsapp.routes.js";
@@ -75,6 +76,7 @@ export function createApp() {
   app.use("/api/me/inscriptions", myRegistrationRoutes);
   app.use("/api/me/chat", myChatRoutes);
   app.use("/api/admin/chat", adminChatRoutes);
+  app.use("/api/admin/appels", adminCallRoutes);
   app.use("/api/payments", paymentsPublicRoutes);
   app.use("/api/me/payments", myPaymentsRoutes);
   app.use("/api/admin/payments", adminPaymentsRoutes);

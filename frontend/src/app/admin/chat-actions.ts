@@ -27,6 +27,12 @@ export async function getConversationAction(id: number, after?: number): Promise
   return { ok: true, messages: data.messages, readAt: data.clientReadAt, user: data.user };
 }
 
+/** Conversation traitée sans réponse ici (appel, réponse ailleurs) : quitte « admin doit répondre ». */
+export async function markHandledAction(id: number): Promise<boolean> {
+  const res = await adminFetch(`/api/admin/chat/${id}/traite`, { method: "POST" });
+  return !!res?.ok;
+}
+
 export async function replyAction(id: number, body: string): Promise<SendResult> {
   const res = await adminFetch(`/api/admin/chat/${id}`, { method: "POST", body: JSON.stringify({ body }) });
   if (res?.ok) return { ok: true, message: ((await res.json()) as { message: ChatMessage }).message };

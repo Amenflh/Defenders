@@ -1,3 +1,4 @@
+import { leadFromRegistration } from "../callcenter/callcenter.service.js";
 import type { Prisma, RegistrationStatus } from "../../generated/prisma/client.js";
 import { NotFoundError, ValidationError } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
@@ -35,7 +36,7 @@ export function toRegistrationDto({ formations, userId: _userId, referrerId: _re
 export async function createRegistration(input: CreateRegistrationInput, userId?: number): Promise<RegistrationDto> {
   const formations = await prisma.formation.findMany({
     where: { slug: { in: input.trainings }, status: "published" },
-    select: { id: true, slug: true },
+    select: { id: true, slug: true, name: true },
   });
   if (formations.length !== input.trainings.length) {
     throw new ValidationError({ trainings: ["Formation inconnue ou indisponible"] });
@@ -47,6 +48,7 @@ export async function createRegistration(input: CreateRegistrationInput, userId?
     data: { ...data, userId, referrerId, rulesAcceptedAt: rulesAccepted ? new Date() : null, formations: { create: formations.map((f) => ({ formationId: f.id })) } },
     include,
   });
+  await leadFromRegistration(row, "site", formations.map((f) => f.name).join(", "));
   return toRegistrationDto(row);
 }
 

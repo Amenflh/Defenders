@@ -10,7 +10,7 @@ const PAGE = 200;
 
 export type MessageDto = { id: number; sender: ChatSender; body: string; createdAt: Date };
 
-const messageSelect = { id: true, sender: true, body: true, createdAt: true } as const;
+const messageSelect = { id: true, sender: true, body: true, createdAt: true, automatic: true } as const;
 
 /**
  * Messages d'une conversation : les `PAGE` derniers, ou seulement ceux d'id > after
@@ -111,12 +111,14 @@ function describeContact({ messengerPsid: contactId, ...row }: ContactRow) {
 /** Boîte de réception : conversations les plus récentes d'abord, avec aperçu et nombre de messages non lus. */
 export async function listConversations() {
   const conversations = await prisma.conversation.findMany({
-    orderBy: { lastMessageAt: "desc" },
+    // « Admin doit répondre » en tête, puis les plus récentes.
+    orderBy: [{ needsReply: "desc" }, { lastMessageAt: "desc" }],
     take: 200,
     select: {
       id: true,
       lastMessageAt: true,
       adminReadAt: true,
+      needsReply: true,
       ...contactSelect,
       messages: { orderBy: { id: "desc" }, take: 1, select: messageSelect },
     },
@@ -125,6 +127,7 @@ export async function listConversations() {
   return conversations.map((c, i) => ({
     id: c.id,
     lastMessageAt: c.lastMessageAt,
+    needsReply: c.needsReply,
     ...describeContact(c),
     lastMessage: c.messages[0] ?? null,
     unread: unread[i],
@@ -173,12 +176,19 @@ export async function adminUnreadTotal(): Promise<number> {
 export async function getAdminThread(conversationId: number, after?: number) {
   const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
-    select: { id: true, clientReadAt: true, ...contactSelect },
+    select: { id: true, clientReadAt: true, needsReply: true, callLeads: { take: 1, select: { id: true, phone: true, status: true } }, ...contactSelect },
   });
   if (!conversation) throw new NotFoundError("Conversation introuvable");
   const messages = await messagesOf(conversationId, after);
   await prisma.conversation.update({ where: { id: conversationId }, data: { adminReadAt: new Date() } });
-  return { conversationId, ...describeContact(conversation), messages, clientReadAt: conversation.clientReadAt };
+  return {
+    conversationId,
+    ...describeContact(conversation),
+    messages,
+    clientReadAt: conversation.clientReadAt,
+    needsReply: conversation.needsReply,
+    callLead: conversation.callLeads[0] ?? null,
+  };
 }
 
 /**
@@ -210,7 +220,7 @@ export async function postAdminMessage(conversationId: number, authorId: number,
     prisma.$transaction(async (tx) => {
       const now = new Date();
       // Répondre implique d'avoir lu : les messages du client passent en « lus ».
-      await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now, adminReadAt: now } });
+      await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now, adminReadAt: now, needsReply: false } });
       if (!externalId) return tx.chatMessage.create({ data: { conversationId, sender: "admin", authorId, body }, select: messageSelect });
       // L'écho du webhook a pu arriver avant : on complète alors le message déjà enregistré.
       return tx.chatMessage.upsert({

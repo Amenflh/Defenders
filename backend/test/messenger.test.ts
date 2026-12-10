@@ -87,7 +87,9 @@ describe("messagerie reliée à la page Facebook (Messenger)", () => {
 
     const reply = await api(`/api/admin/chat/${id}`, { method: "POST", token: admin, body: { body: "Bonjour Sami, la formation coûte 450 DT." } });
     assert.equal(reply.status, 201);
-    const sent = graphCalls.find((c) => c.url.includes("/me/messages"));
+    // Depuis le 10/12/2026 (demande d'Ayoub : « repondre automatique yqolo hot num tlp mteek »), le premier message
+    // du contact reçoit d'abord la réponse automatique : la réponse de l'équipe est le dernier envoi.
+    const sent = graphCalls.filter((c) => c.url.includes("/me/messages")).at(-1);
     assert.deepEqual(sent?.body, {
       recipient: { id: PSID },
       messaging_type: "RESPONSE",
@@ -95,12 +97,13 @@ describe("messagerie reliée à la page Facebook (Messenger)", () => {
     });
 
     // Facebook renvoie l'écho de notre propre message : déjà enregistré, rien de plus.
-    await webhook([{ sender: { id: PAGE_ID }, recipient: { id: PSID }, timestamp: Date.now(), message: { mid: "m_sent_1", text: "Bonjour Sami, la formation coûte 450 DT.", is_echo: true } }]);
+    await webhook([{ sender: { id: PAGE_ID }, recipient: { id: PSID }, timestamp: Date.now(), message: { mid: `m_sent_${sendCount}`, text: "Bonjour Sami, la formation coûte 450 DT.", is_echo: true } }]);
     const thread = await api(`/api/admin/chat/${id}`, { token: admin });
     assert.deepEqual(
       thread.body.messages.map((m: { sender: string }) => m.sender),
-      ["client", "admin"],
+      ["client", "admin", "admin"],
     );
+    assert.equal(thread.body.messages[1].automatic, true);
   });
 
   it("une réponse envoyée depuis Meta Business Suite apparaît dans le fil", async () => {
