@@ -1,6 +1,6 @@
 # Guide kamel: narbtou el site Defenders b Meta (men 0)
 
-Hetha el guide yebda men 0 w ywassel l kol chay yekhdem: el site el jdid, comptes el équipe, Messenger, Instagram, formulaires el pubs, Pixel, Conversions API, publication 3al page, stats el pubs w WhatsApp.
+Hetha el guide yebda men 0 w ywassel l kol chay yekhdem: el site el jdid, comptes el équipe, Messenger, Instagram, **akther men page Facebook w akther men compte Instagram**, formulaires el pubs, **centre d'appel w e-mail mta3 sbe7**, Pixel, Conversions API, publication 3al page, stats el pubs w WhatsApp.
 
 **Kifech testa3mlou:**
 - Mchi bel ordre. Kol étape fiha ✅ **« Kifech ta3ref elli mchet »**: ma tet3addech lel étape elli ba3dha ken ma thabbetech.
@@ -15,6 +15,8 @@ Hetha el guide yebda men 0 w ywassel l kol chay yekhdem: el site el jdid, compte
 | Politique de confidentialité | `https://defenders-web.vercel.app/politique-de-confidentialite` |
 | Mentions légales | `https://defenders-web.vercel.app/mentions-legales` |
 | Connexion mta3 el équipe | `https://defenders-web.vercel.app/espace-equipe` |
+| Pages Facebook & Instagram (admin) | `https://defenders-web.vercel.app/admin/pages-meta` |
+| Centre d'appel (admin) | `https://defenders-web.vercel.app/admin/appels` |
 | Projet Vercel elli tet7at fih les variables | **defenders-api** (mouch defenders-web) |
 
 > ⚠️ **Les clés (jeton, App Secret, verify token): ma tab3athhom l 7atta 7ad, ma t7ottomch fi GitHub, w ma t7ottomch fi Messenger wala WhatsApp.** 7ottom fi Vercel barka, w khabbi nos5a fi blasa mesoguera (gestionnaire de mots de passe).
@@ -30,7 +32,9 @@ Hetha el guide yebda men 0 w ywassel l kol chay yekhdem: el site el jdid, compte
   - Ken el page ma hiya fi 7atta portfolio: a3mel wa7ed (business.facebook.com › Créer un compte), w zid fih el page (Comptes › Pages › Ajouter).
   - Ken el page fi portfolio mta3 chakhs e5er: houwa yzidek **Admin** (Paramètres › Personnes › Inviter).
 - [ ] **Accès lel Vercel** (projet `defenders-api`) w lel **GitHub** (`Amenflh/Defenders`).
-- [ ] **Compte Instagram professionnel** marbout bel page (ken t7eb Instagram).
+- [ ] **Kol page Facebook** mte3kom (Defenders Fitness, Tunisian Security Academy…) fi **nafs el Business portfolio**, w enti 3andek **contrôle total** 3lihom el kol.
+- [ ] **Kol compte Instagram professionnel** marbout b page mte3ou (ken t7eb Instagram).
+- [ ] **Accès lel Neon** (base `defenders-db`), bech t3addi el migrations (étape 1).
 - [ ] **Documents mta3 el société** (registre de commerce, matricule fiscal), bech Meta tverifi el business.
 
 ---
@@ -43,12 +47,32 @@ El code el jdid el kol (rôles, Meta, Instagram, WhatsApp…) mawjoud fi `ayoubt
    - **base:** `main` (wala el branche mta3 el production)
    - **compare:** `ayoubtasks`
 2. **Create pull request**, ba3d **Merge pull request**, ba3d **Confirm merge**.
-3. Vercel yaamel redeploy wa7dou lel 2 projets. Estanna 2–5 d9aye9.
-4. Vercel › **defenders-api** › **Deployments** › akher wa7ed (lazem **Ready**) › **Logs**. Thabbet elli el migrations t3addew bla erreur, w lawwej 3la `9e_team_roles` w `9f_meta_channels`.
+3. Vercel yaamel redeploy wa7dou lel 2 projets. Estanna 2–5 d9aye9. Vercel › **defenders-api** › **Deployments** › akher wa7ed lazem ykoun **Ready**.
+
+### 1.b: el migrations 3al Neon (bel yed, marra wa7da)
+
+El déploiement **ma y3addich** el migrations wa7dou: lazem t3addihom enti, sinon el pages el jdod (blog, centre d'appel, pages Facebook) yo5rjou erreur.
+
+1. **Sauvegarde 9bal kol chay:** `console.neon.tech` › projet `defenders-db` › **Branches** › **Create branch**, esmha mathalan `avant-migrations-2026-12`. Hethi nos5a mta3 el base: ken sar mochkel, tarja3 lilha.
+2. **El adresse directe mta3 el base:** Neon › **Dashboard** › **Connect** › branche `main` › **na77i el coche « Connection pooling »** › copie el adresse (tebda b `postgresql://` w ma fihech `-pooler`).
+3. Fel PC, 7ell **PowerShell** w ekteb (baddel `L_ADRESSE` bel adresse elli copiitha, bin el guillemets):
+
+   ```powershell
+   cd C:\dev\Defenders\backend
+   git pull
+   npm ci
+   $env:DATABASE_URL = "L_ADRESSE"
+   npm run db:migrate
+   ```
+
+4. Lazem tchouf el migrations el jdod yet3addew, men binhom `9e_team_roles`, `9f_meta_channels`, `9g_blog`, `9h_callcenter` w `9i_meta_pages`, w fel lekher « All migrations have been successfully applied » (wala « No pending migrations » ken deja t3addew).
+5. **Sakker el fenêtre PowerShell** (bech el adresse ma tob9ach fiha).
+
+> ⚠️ El adresse mta3 Neon fiha mot de passe: ma tab3athha l 7atta 7ad w ma t7ottha fi 7atta fichier.
 
 ✅ **Kifech ta3ref elli mchet:**
 - `https://defenders-web.vercel.app/espace-equipe` t7ell page « Espace équipe ».
-- Tod5el bel compte admin, w fel menu tal9a **« Comptes de l'équipe »**.
+- Tod5el bel compte admin, w fel menu tal9a **« Comptes de l'équipe »**, **« Centre d'appel »**, **« Blog »** w **« Pages Facebook & Instagram »**, w kol wa7da t7ell bla erreur.
 - **Paramètres & footer › Meta & publicités** fih panneau **« Liaisons avec Meta »** (kol chay « Non relié » tawa, hetha normal).
 
 ---
@@ -61,8 +85,8 @@ El code el jdid el kol (rôles, Meta, Instagram, WhatsApp…) mawjoud fi `ayoubt
 
 | Rôle jéhez | Ychouf w ya3mel |
 |---|---|
-| Chargé(e) clientèle | messages (Messenger, Instagram, WhatsApp), inscriptions, devis |
-| Commercial(e) | devis, demandes |
+| Chargé(e) clientèle | messages (Messenger, Instagram, WhatsApp), **centre d'appel**, demandes, devis |
+| Commercial(e) | **centre d'appel**, devis, demandes, paiements, parrainage, statistiques |
 | Comptable | paiements |
 | Pédagogie / Éditeur de contenu | formations, textes, médias |
 | Marketing | statistiques, contenu |
@@ -126,7 +150,7 @@ Jeton ma yexpirich, w ma yet3alla9ch b compte 7ad.
    - **Nom:** `defenders-site`
    - **Rôle:** **Admin**
 2. Ikhtar el utilisateur système, ba3d **Attribuer des éléments** (Assign assets):
-   - **Pages** › Defenders › **Contrôle total**;
+   - **Pages** › **kol page** mte3kom (wa7da wa7da) › **Contrôle total**;
    - **Applications** › `Defenders Website` › **Contrôle total**;
    - **Comptes publicitaires** › compte mta3 Defenders › **Voir les performances** (lel stats, étape 14).
 3. **Générer un nouveau jeton:**
@@ -148,7 +172,7 @@ Jeton ma yexpirich, w ma yet3alla9ch b compte 7ad.
 4. **Générer**, ba3d **copie el jeton** (yodhher marra wa7da).
    - 👉 Hetha **`MESSENGER_PAGE_ACCESS_TOKEN`**. El site yjib bih wa7dou el jeton mta3 el page.
 5. **Page ID:** page Defenders › **À propos** › **Transparence de la Page** (wala business.facebook.com › Comptes › Pages: el numéro ta7t esm el page).
-   - 👉 Hetha **`MESSENGER_PAGE_ID`**.
+   - 👉 Hetha **`MESSENGER_PAGE_ID`** (el page el principale; les pages lokhrin tzidhom fel admin, étape 7.b).
 
 > Ki tzid autorisation jdida ba3d (Instagram, leads…), **a3mel jeton jdid** b nafs el méthode, w baddlou fi Vercel (étape 6) w redeploy.
 
@@ -202,6 +226,27 @@ https://defenders-web.vercel.app/webhooks/messenger?hub.mode=subscribe&hub.verif
 
 ---
 
+## Étape 7.b: zid les pages el kol w comptes Instagram fel admin
+
+El site ynajem ya9ra w yjaweb 3la **akther men page** w **akther men compte Instagram**, fi boîte wa7da. Kol message w kol numéro mektoub 3lih men anehi page ja.
+
+1. Admin › **Réglages** › **Pages Facebook & Instagram**.
+2. **« Ajouter avec un jeton d'accès »** › 7ott **nafs el jeton mta3 el utilisateur système** (étape 5.4) › **Ajouter**.
+   - El site yjib wa7dou **les pages el kol** elli 3andou el utilisateur système (étape 5.2), w ta7t kol page el compte Instagram marbout biha.
+   - Hetha el jeton ma yexpirich: hethi a7san tri9a.
+3. **Cochi** kol page t7eb testa3melha. Ki tcochi page, el site yabonniha wa7dou lel webhook (messages + formulaires el pubs).
+4. Ta7t kol page cochée lazem tchouf bel a5dher **« ● Messages et formulaires reçus »**.
+
+> **Tri9a o5ra (bouton « Se connecter avec Facebook »):** testa3melha ken ma t7ebch el utilisateur système. Lazmha:
+> - fi Vercel `defenders-api`: `META_APP_ID` = **Identifiant de l'application** (l'app › Paramètres › Général), w redeploy;
+> - fi l'app › **Ajouter un produit** › **Facebook Login** › **Paramètres** › **URI de redirection OAuth valides**: `https://defenders-web.vercel.app/admin/pages-meta/retour`.
+>
+> El jeton mta3 el bouton yo93ed yekhdem, ama yetfassa5 ki tbaddel el mot de passe Facebook mte3ek.
+
+✅ **Kifech ta3ref elli mchet:** Admin › **Messages**: fama filtre **« Toutes les pages »**, w message lel page Pilates (mathalan) yodhher b esm « Pilates ».
+
+---
+
 ## Étape 8: jarreb Messenger (mode Développement)
 
 Fi mode Développement, ken el comptes elli 3andhom rôle fel app ynajmou yab3thou.
@@ -250,6 +295,8 @@ El serveur yab3ath el « Lead » l Meta, 7atta ki el Pixel yetbloka (AdBlock, iP
 
 ## Étape 11: Instagram Direct
 
+A3mel el étapes 1–3 **l kol compte Instagram** (kol wa7ed m3a page mte3ou).
+
 1. Instagram (application): **Paramètres** › **Compte** › **Passer à un compte professionnel** (ken mouch deja).
 2. Arbat Instagram bel page: Page Defenders › **Paramètres** › **Comptes liés** › **Instagram** › **Connecter**.
 3. Instagram › **Paramètres** › **Messages et réponses aux stories** › **Outils connectés** › **Autoriser l'accès aux messages**: **active**.
@@ -261,6 +308,7 @@ El serveur yab3ath el « Lead » l Meta, 7atta ki el Pixel yetbloka (AdBlock, iP
    - nafs el verify token
    - abonne-toi l `messages`, `messaging_postbacks`, `messaging_referrals`
 6. A3mel jeton jdid (étape 5) fih `instagram_basic` w `instagram_manage_messages`, baddlou fi Vercel, w redeploy.
+7. Admin › **Pages Facebook & Instagram** › **« Ajouter avec un jeton d'accès »** › 7ott el jeton el jdid. Ta7t kol page lazem tchouf « Instagram @esm-el-compte ».
 
 ✅ Message DM men compte Testeur yodhher fel admin b badge rose **Instagram**, w el réponse tousel fi Instagram.
 
@@ -268,10 +316,10 @@ El serveur yab3ath el « Lead » l Meta, 7atta ki el Pixel yetbloka (AdBlock, iP
 
 ## Étape 12: formulaires el pubs (Lead Ads)
 
-Kol chakhs y3abbi formulaire fi pub Facebook wala Instagram, ywalli **demande d'information** fel admin b badge **« Pub Facebook »**.
+Kol chakhs y3abbi formulaire fi pub Facebook wala Instagram, ywalli **demande d'information** fel admin b badge **« Pub Facebook »**, w el numéro mte3ou yod5el lel **centre d'appel** (étape 14.b).
 
 1. L'app › **Ajouter un cas d'utilisation** › **Gérer tout sur votre Page** (ken `leads_retrieval` ma fammech).
-2. `business.facebook.com` › **Paramètres** › **Intégrations** › **Accès aux prospects** › page Defenders › **Applications** › zid `Defenders Website`.
+2. `business.facebook.com` › **Paramètres** › **Intégrations** › **Accès aux prospects** › **kol page** (wa7da wa7da) › **Applications** › zid `Defenders Website`.
 3. Webhook mta3 el page (étape 7.4): cochi **`leadgen`**.
 4. Jeton jdid (étape 5) fih `leads_retrieval`, baddlou fi Vercel, w redeploy.
 5. Test: `https://developers.facebook.com/tools/lead-ads-testing` › ikhtar el page w formulaire › **Créer un prospect**.
@@ -283,7 +331,7 @@ Kol chakhs y3abbi formulaire fi pub Facebook wala Instagram, ywalli **demande d'
 ## Étape 13: publier une formation 3al page
 
 1. Cas d'utilisation **Gérer tout sur votre Page**, w autorisation `pages_manage_posts`. Jeton jdid w redeploy.
-2. Admin › **Formations** › 3la formation **publiée** › bouton bleu **Facebook**.
+2. Admin › **Formations** › 3la formation **publiée** › ikhtar el page (ken 3andek akther men wa7da) › bouton bleu **Facebook**.
 3. Ekteb texte, wala 5allih fére8 (el site yekteb: esm, accroche, w lien el fiche).
 
 ✅ Message « Publié sur la page » w lien « Voir le post ».
@@ -302,6 +350,41 @@ Kol chakhs y3abbi formulaire fi pub Facebook wala Instagram, ywalli **demande d'
 4. **Redeploy**.
 
 ✅ Admin › Meta & publicités › **Campagnes publicitaires**: el flous elli tsarfet, prospects, conversations w coût par résultat.
+
+---
+
+## Étape 14.b: centre d'appel, e-mail mta3 sbe7 w alerte « page à reconnecter »
+
+**Chnowa ya3mel:**
+- Kol numéro yektbou client fi Messenger, Instagram wala WhatsApp, kol inscription mel site w kol formulaire pub yod5el wa7dou l Admin › **Centre d'appel**.
+- **Réponse automatique:** awel message men client jdid fi Messenger / Instagram, el site yjawbou bi loughtou w yotlob menou numérou.
+- **Kol sbe7 (8h mta3 Tounes):** kol wa7ed fel équipe ywasslou e-mail b les numéros elli lazem y3ayytilhom lyoum; el numéros bla responsable yemchiw l `CONTACT_TO`.
+- **Nafs el wa9t:** el site yfa99ed kol page Facebook. Ken Facebook rafadh page (jeton expiré, droits tna7aw), yjik e-mail **« page à reconnecter »** w el menu ywarrik chiffre 3la « Pages Facebook & Instagram ».
+
+**El réglage:**
+
+1. Generi kelma sirriya: fel PowerShell ekteb
+
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
+   ```
+
+   w copie el natija.
+2. Vercel › **defenders-api** › **Settings** › **Environment Variables**:
+
+   | Key | Value |
+   | --- | --- |
+   | `CRON_SECRET` | el kelma elli 5rjet fel 1 |
+   | `CONTACT_TO` | e-mail el équipe (ken mouch deja mawjoud) |
+
+3. **Redeploy** `defenders-api`.
+4. Vercel › **defenders-api** › **Settings** › **Cron Jobs**: lazem tchouf `/api/cron/appels` b `0 7 * * *` (7h UTC = 8h Tounes). Vercel yab3ath wa7dou el kelma `CRON_SECRET`, ma 3andek chay ta3mlou.
+5. Admin › **Centre d'appel** › lota, **Réponse automatique**: a9ra el textes (FR / AR / EN), baddelhom ken t7eb, w **Enregistrer**.
+6. Admin › **Comptes de l'équipe**: a3ti el droit **« Centre d'appel »** l elli y3ayyet lel clients.
+
+✅ **Kifech ta3ref elli mchet:**
+- Vercel › **Cron Jobs** › `/api/cron/appels` › **Run**: el résultat fih `"sent"`, w e-mail yousel l elli 3andhom numéros lyoum.
+- Ab3ath message lel page men compte Testeur: tjik el réponse automatique, w ki tekteb numérou yodhher fel **Centre d'appel**.
 
 ---
 
@@ -366,7 +449,8 @@ Bla hethi, ken el comptes elli 3andhom rôle ynajmou yab3thou. **Lazem lel clien
 
 ## Kol nhar: kifech testa3mlou
 
-- **Messages:** Admin › Messages. Messenger, Instagram w WhatsApp fi blasa wa7da, badge 3la kol wa7d.
+- **Messages:** Admin › Messages. Messenger, Instagram w WhatsApp fi blasa wa7da, badge 3la kol wa7d, w esm el page elli ja menha. Filtre **« Toutes les pages »** bech tchouf page wa7da.
+- **Numéros:** Admin › Centre d'appel. Appeler, « J'ai appelé » bech tekteb el natija, programmer rappel. **« Résultats par publicité »** ywarrik kol pub 9addech jabet numéros w 9addech walla inscrit.
   - Tnajem tjaweb **24 se3a** ba3d akher message mta3 el client. El site ywarrik 9addech b9a.
   - Ba3d 24 se3a: jaweb men Business Suite (Messenger, Instagram) wala application WhatsApp Business.
 - **Prospects mel pubs:** Admin › Demandes d'information, badge « Pub Facebook ».
@@ -377,15 +461,17 @@ Bla hethi, ken el comptes elli 3andhom rôle ynajmou yab3thou. **Lazem lel clien
 
 ## Checklist finale
 
-- [ ] Étape 1: merge w migrations
-- [ ] Étape 2: comptes el équipe
+- [ ] Étape 1: merge, w étape 1.b: migrations 3al Neon (sauvegarde 9bal)
+- [ ] Étape 2: comptes el équipe (droit « Centre d'appel »)
 - [ ] Étapes 3–8: Messenger yekhdem (test)
+- [ ] Étape 7.b: les pages el kol cochéin fel admin, kol wa7da « Messages et formulaires reçus »
 - [ ] Étape 9: Pixel (PageView + Lead)
 - [ ] Étape 10: Conversions API (Serveur + dédupliqué), w `META_CAPI_TEST_CODE` tfasakh
 - [ ] Étape 11: Instagram
 - [ ] Étape 12: Lead Ads
 - [ ] Étape 13: publication
 - [ ] Étape 14: stats
+- [ ] Étape 14.b: `CRON_SECRET`, Cron Job visible, réponse automatique jarrabtha
 - [ ] Étape 15: vérification entreprise w revue w Live
 - [ ] Étape 16: WhatsApp (ki tkoun 7adher)
 - [ ] Admin › **Liaisons avec Meta**: kol chay « Relié »
@@ -406,6 +492,11 @@ Bla hethi, ken el comptes elli 3andhom rôle ynajmou yab3thou. **Lazem lel clien
 | Bouton Facebook: « refusé » | ma famech `pages_manage_posts` | étape 13.1 |
 | Stats: « Meta refuse la lecture » | compte publicitaire mouch fel utilisateur système, wala ma famech `ads_read` | étape 5.2 w 14 |
 | Lead ma yodhherch « Serveur » | `META_CAPI_TOKEN` na9ès wala Pixel ID mouch fel admin | étape 9.3 w 10 |
-| Page « Comptes de l'équipe » ma t5dmech | migrations ma t3addewech | étape 1.4 |
+| Page « Comptes de l'équipe », « Blog », « Centre d'appel » wala « Pages Facebook » ma t5dmech | migrations ma t3addewech | étape 1.b |
+| Page fel admin: « Connexion expirée » / e-mail « page à reconnecter » | Facebook rafadh el jeton (mot de passe tbaddel, droits tna7aw) | Pages Facebook & Instagram › « Ajouter avec un jeton d'accès » b jeton jdid (étape 5) |
+| Page fel admin: « l'abonnement aux messages a échoué » | el jeton ma fihech `pages_manage_metadata` | jeton jdid (étape 5), wala étape 7.3–7.4 lel page hethi |
+| Compte Instagram ma yodhherch ta7t el page | mouch marbout bel page, wala mouch professionnel | étape 11.1–11.2, ba3d 3awed étape 7.b.2 |
+| Bouton « Se connecter avec Facebook » ma yekhdemch | `META_APP_ID` na9ès wala adresse retour mouch fi Facebook Login | étape 7.b (tri9a o5ra), wala esta3mel el jeton |
+| E-mail mta3 sbe7 ma yjich | `CRON_SECRET` na9ès, wala `CONTACT_TO` / SMTP na9ès | étape 14.b; Vercel › Cron Jobs › Run w a9ra el résultat |
 
 **Fel admin › Meta & publicités › Liaisons avec Meta**, tchouf chnowa relié w chnowa na9ès, w esm el variable el na9sa.
