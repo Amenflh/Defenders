@@ -30,12 +30,14 @@ export async function resetDb(): Promise<void> {
     await ignoreMissingTable(tx.conversation.deleteMany());
     await ignoreMissingTable(tx.registrationFormation.deleteMany());
     await ignoreMissingTable(tx.resource.deleteMany());
+    await ignoreMissingTable(tx.blogPost.deleteMany());
     await ignoreMissingTable(tx.securityQuoteRequest.deleteMany());
     await ignoreMissingTable(tx.registration.deleteMany());
     await ignoreMissingTable(tx.authSession.deleteMany());
     await ignoreMissingTable(tx.user.deleteMany());
     await ignoreMissingTable(tx.siteSetting.deleteMany({ where: { key: "paiements" } }));
-  });
+    // Disque lent (PC de développement) : les 5 s par défaut ne suffisent pas toujours.
+  }, { timeout: 60_000 });
   await ensureSeedData();
 }
 

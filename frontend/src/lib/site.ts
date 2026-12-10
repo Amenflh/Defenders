@@ -177,7 +177,7 @@ export const site = {
   ],
 } as const;
 
-export type NavKey = "home" | "formations" | "fitnessAcademy" | "gallery" | "security" | "akAcademy" | "planning" | "history" | "contact";
+export type NavKey = "home" | "formations" | "fitnessAcademy" | "gallery" | "security" | "akAcademy" | "planning" | "history" | "blog" | "contact";
 export type NavItem = { href: string; key: NavKey };
 
 /** Navigation principale : les libellés viennent du dictionnaire de la langue active (t.nav[key]). */
@@ -189,6 +189,7 @@ export const mainNav: NavItem[] = [
   { href: "/#galerie", key: "gallery" },
   { href: "/planning", key: "planning" },
   { href: "/historique", key: "history" },
+  { href: "/blog", key: "blog" },
   { href: "/contact", key: "contact" },
 ];
 

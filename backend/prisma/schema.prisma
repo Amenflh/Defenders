@@ -129,6 +129,7 @@ model Formation {
   media            Media[]
   registrations    RegistrationFormation[]
   resources        Resource[]
+  blogPosts        BlogPost[]
 
   @@index([status, position])
   @@map("formations")
@@ -509,4 +510,37 @@ model Resource {
 
   @@index([formationId, position])
   @@map("resources")
+}
+
+/// Article du blog : contenu en Markdown, traduit en anglais et en arabe dans translations
+/// ({ en: { title, excerpt, content, coverAlt, seoTitle, seoDescription }, ar: {…} }).
+model BlogPost {
+  id             Int       @id @default(autoincrement())
+  slug           String    @unique
+  /// draft : brouillon ; published : en ligne dès publishedAt (date future : programmé).
+  status         String    @default("draft")
+  title          String
+  excerpt        String    @default("")
+  content        String    @default("") @db.Text
+  coverUrl       String    @default("") @map("cover_url")
+  coverAlt       String    @default("") @map("cover_alt")
+  category       String    @default("")
+  tags           Json      @default("[]")
+  authorName     String    @default("") @map("author_name")
+  seoTitle       String    @default("") @map("seo_title")
+  seoDescription String    @default("") @map("seo_description")
+  translations   Json      @default("{}")
+  academy        Academy?
+  /// Formation présentée en fin d'article (bouton d'inscription).
+  formationId    Int?      @map("formation_id")
+  featured       Boolean   @default(false)
+  views          Int       @default(0)
+  publishedAt    DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  formation Formation? @relation(fields: [formationId], references: [id], onDelete: SetNull)
+
+  @@index([status, publishedAt])
+  @@map("blog_posts")
 }

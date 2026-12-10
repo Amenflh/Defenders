@@ -20,6 +20,7 @@ const NAV: { href: string; key: NavKey; icon: IconName }[] = [
   { href: "/formations", key: "formations", icon: "grid" },
   { href: "/planning", key: "planning", icon: "calendar" },
   { href: "/historique", key: "history", icon: "clock" },
+  { href: "/blog", key: "blog", icon: "file" },
   { href: "/#galerie", key: "gallery", icon: "image" },
   { href: "/contact", key: "contact", icon: "chat" },
 ];
