@@ -177,7 +177,7 @@ export function SeoEditor({ initial, defaults, siteName, siteUrl, weakImages, im
               <span className="mt-1 block text-xs text-mist">Conseillé. Décoché : ChatGPT, Claude, Perplexity et Gemini ne lisent plus le site et ne peuvent plus le recommander.</span>
             </span>
           </label>
-          <label className="block text-xs text-mist">Présentation de l'académie pour les IA (2 à 4 phrases ; vide : l'accroche du site)
+          <label className="block text-xs text-mist">Présentation de l&apos;académie pour les IA (2 à 4 phrases ; vide : l&apos;accroche du site)
             <textarea value={value.aiSummary ?? ""} onChange={(e) => set({ aiSummary: e.target.value })} rows={4} maxLength={600} placeholder="Defenders Academy forme les coachs sportifs et les agents de sécurité à Hammamet : formations certifiantes…" className={`mt-2 ${input}`} />
           </label>
         </div>

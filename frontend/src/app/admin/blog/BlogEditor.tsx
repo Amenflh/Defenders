@@ -225,6 +225,8 @@ export function BlogEditor({ id, initial, formations, categories, siteUrl }: {
           {/* Éditeur Markdown */}
           <div className="border border-line">
             <div className="flex flex-wrap items-center gap-1 border-b border-line bg-ink-2/60 p-2">
+              {/* La zone de texte (ref) n'est lue que dans les gestionnaires de clic, jamais pendant le rendu. */}
+              {/* eslint-disable-next-line react-hooks/refs */}
               {toolbar.map(([label, title, action]) => (
                 <button key={label} type="button" title={title} aria-label={title} onClick={action} className={`${small} ${label === "G" ? "font-bold" : label === "I" ? "italic" : ""}`}>{label}</button>
               ))}

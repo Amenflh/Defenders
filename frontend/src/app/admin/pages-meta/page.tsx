@@ -45,6 +45,8 @@ export default async function MetaPagesPage({ searchParams }: { searchParams: Pr
               Un compte Instagram n&apos;apparaît que s&apos;il est relié à une page Facebook (Business Manager › Comptes Instagram).
             </p>
             {data.appId ? (
+              // Lien complet voulu : la route redirige vers Facebook (OAuth), ce n'est pas une page Next.js.
+              // eslint-disable-next-line @next/next/no-html-link-for-pages
               <a href="/admin/pages-meta/connecter" className="inline-flex min-h-11 items-center gap-2 bg-[#1877f2] px-5 text-sm font-semibold text-white hover:bg-[#166fe5]">
                 Connecter avec Facebook
               </a>
