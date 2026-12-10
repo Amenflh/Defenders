@@ -88,8 +88,8 @@ export const cmsAdminRoutes = Router();
 // Tout l'admin : compte de l'équipe exigé ; chaque route précise ensuite le droit nécessaire.
 cmsAdminRoutes.use(requireTeam);
 
-/** Droits pour modifier un réglage : textes (contenu), paiements, réglages du site ; les autres : administrateur seul. */
-const SETTING_WRITERS: Record<string, Permission[]> = { site: ["parametres", "contenu"], texts: ["contenu"], paiements: ["paiements"] };
+/** Droits pour modifier un réglage : textes et SEO (contenu), paiements, réglages du site ; les autres : administrateur seul. */
+const SETTING_WRITERS: Record<string, Permission[]> = { site: ["parametres", "contenu"], texts: ["contenu"], seo: ["contenu", "parametres"], paiements: ["paiements"] };
 const canWriteSetting: RequestHandler = (req, res, next) =>
   requirePermission(...(SETTING_WRITERS[String(req.params.key)] ?? []))(req, res, next);
 

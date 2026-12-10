@@ -19,6 +19,12 @@ import { accentClassFor, visualFor } from "@/lib/formation-visuals";
 import { PartnersMarquee } from "@/components/PartnersMarquee";
 import { HomeContactButton } from "@/components/HomeContactButton";
 import { getHeroClips, getHomePageData } from "@/lib/home-page-data";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("home");
+}
 
 /** Domaines d'activité (bloc « À propos ») dans la langue active. */
 const domain = (t: Dictionary): StoryItem[] =>

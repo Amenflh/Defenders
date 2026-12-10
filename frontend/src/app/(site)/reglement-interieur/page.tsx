@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { PageIntro } from "@/components/PageIntro";
 import { getDictionary } from "@/lib/i18n/server";
 import { dirFor } from "@/lib/i18n/config";
 import { getContacts } from "@/lib/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
-  const rules = t.internalRules;
-  return { title: rules.title, description: rules.description };
+  return pageMetadata("rules");
 }
 
 export default async function InternalRulesPage() {

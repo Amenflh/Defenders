@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { connection } from "next/server";
 import { PageIntro } from "@/components/PageIntro";
 import { Unavailable } from "@/components/Unavailable";
@@ -10,8 +11,7 @@ import { getDictionary } from "@/lib/i18n/server";
 import { FormationQuiz, type QuizFormation } from "./FormationQuiz";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
-  return { title: t.pages.quiz.title, description: t.pages.quiz.metaDescription };
+  return pageMetadata("quiz");
 }
 
 /** Quiz d'orientation : recommande les formations publiées selon le profil, l'envie et l'objectif. */

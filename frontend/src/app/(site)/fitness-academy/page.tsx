@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -16,8 +17,7 @@ import { getHeroClips } from "@/lib/home-page-data";
 import { getContacts } from "@/lib/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getDictionary();
-  return { title: t.pages.fitnessAcademy.title, description: t.pages.fitnessAcademy.metaDescription };
+  return pageMetadata("fitness");
 }
 
 export default async function FitnessAcademyPage() {

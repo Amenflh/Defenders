@@ -43,6 +43,7 @@ const MENU: { title: string; items: Item[] }[] = [
       tab("contenus", "contenu"),
       tab("partenaires", "contenu"),
       page("textes du site", "/admin/textes", "contenu"),
+      page("SEO · Google", "/admin/seo", "contenu"),
     ],
   },
   { title: "Réglages", items: [tab("paramètres & footer", "parametres"), page("comptes de l'équipe", "/admin/comptes", "admin")] },
