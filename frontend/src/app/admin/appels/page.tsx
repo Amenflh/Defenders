@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { accountLabel, type MetaAccount } from "@/lib/chat";
 import { apiFetch } from "@/lib/session";
 import { AddLeadForm, AutoReplySettings, LeadRow } from "./CallCenter";
 import { STATUS, STATUS_KEYS, type AdStatRow, type CallCenterSettings, type LeadList } from "./types";
@@ -33,11 +34,13 @@ export default async function CallCenterPage({ searchParams }: { searchParams: P
   if (params.source) query.set("source", params.source);
   if (params.q) query.set("q", params.q);
 
-  const [list, settings, stats] = await Promise.all([
+  const [list, settings, stats, accountsData] = await Promise.all([
     load<LeadList>(`/api/admin/appels?${query}`),
     load<{ settings: CallCenterSettings }>("/api/admin/appels/settings"),
     load<{ rows: AdStatRow[]; sources: Record<string, string> }>("/api/admin/appels/stats"),
+    load<{ pages: MetaAccount[] }>("/api/admin/meta/pages/accounts"),
   ]);
+  const accounts = accountsData && accountsData !== "forbidden" ? accountsData.pages : [];
 
   /** Lien qui garde les filtres en cours et change ceux donnés. */
   const href = (changes: Partial<Search>) => {
@@ -117,7 +120,8 @@ export default async function CallCenterPage({ searchParams }: { searchParams: P
             </div>
           ) : (
             <ul className="space-y-3">
-              {list.leads.map((lead) => <LeadRow key={`${lead.id}-${lead.status}-${lead.attempts}-${lead.callbackAt}`} lead={lead} team={list.team} sources={list.sources} />)}
+              {list.leads.map((lead) => <LeadRow key={`${lead.id}-${lead.status}-${lead.attempts}-${lead.callbackAt}`} lead={lead} team={list.team} sources={list.sources}
+                page={accounts.length ? accountLabel(accounts, lead.conversation?.metaAccountId ?? lead.registration?.sourcePageId) : null} />)}
             </ul>
           )}
 

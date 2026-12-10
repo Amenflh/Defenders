@@ -114,6 +114,8 @@ export const config = {
   },
   /** Publicités Meta : Conversions API (événements envoyés par le serveur) et statistiques des campagnes. */
   meta: {
+    /** Identifiant de l'application Meta (bouton « Connecter avec Facebook » de l'admin › Pages Facebook & Instagram). */
+    appId: process.env.META_APP_ID ?? "",
     /** Jeton de la Conversions API (Events Manager → Pixel → Paramètres → Générer un jeton d'accès). */
     capiToken: process.env.META_CAPI_TOKEN ?? "",
     /** Code « Test events » d'Events Manager, pour vérifier les envois (à retirer ensuite). */

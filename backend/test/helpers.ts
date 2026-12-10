@@ -25,6 +25,7 @@ async function ignoreMissingTable<T>(operation: Promise<T>): Promise<T | undefin
 
 export async function resetDb(): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    await ignoreMissingTable(tx.metaPage.deleteMany());
     await ignoreMissingTable(tx.callEvent.deleteMany());
     await ignoreMissingTable(tx.callLead.deleteMany());
     await ignoreMissingTable(tx.payment.deleteMany());

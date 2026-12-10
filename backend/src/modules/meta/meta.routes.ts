@@ -8,7 +8,7 @@ import { validate } from "../../middlewares/validate.js";
 import { messengerEnabled } from "../messenger/messenger.graph.js";
 import { whatsappEnabled } from "../whatsapp/whatsapp.graph.js";
 import { capiEnabled } from "./capi.js";
-import { GraphError, graphRequest, pageAccess } from "./graph.js";
+import { accessFor, GraphError, graphRequest } from "./graph.js";
 
 /**
  * /api/admin/meta — liaisons avec Meta vues depuis l'admin :
@@ -19,7 +19,7 @@ export const adminMetaRoutes = Router();
 /** Ce qui est relié (variables présentes côté serveur) : jamais les valeurs elles-mêmes. */
 adminMetaRoutes.get("/status", requirePermission("parametres", "statistiques", "messages"), async (_req, res) => {
   res.json({
-    messenger: messengerEnabled() && Boolean(config.messenger.appSecret && config.messenger.verifyToken),
+    messenger: (await messengerEnabled()) && Boolean(config.messenger.appSecret && config.messenger.verifyToken),
     whatsapp: whatsappEnabled() && Boolean(config.whatsapp.appSecret && config.whatsapp.verifyToken),
     conversionsApi: capiEnabled(),
     capiTestMode: Boolean(config.meta.capiTestCode),
@@ -117,7 +117,11 @@ adminMetaRoutes.get(
 /** Adresse publique de la fiche (même règle que le frontend : Académie / formations / slug). */
 const ACADEMY_PATH = { fitness: "/fitness-academy", tsa: "/tunisian-security-academy" } as const;
 
-const publishSchema = z.object({ message: z.string().trim().max(3000).optional().default("") });
+const publishSchema = z.object({
+  message: z.string().trim().max(3000).optional().default(""),
+  /** Page où publier (pages reliées dans l'admin) ; vide : la page par défaut. */
+  pageId: z.string().trim().regex(/^\d{1,30}$/).optional(),
+});
 
 /** Texte proposé par défaut : nom, accroche, lien vers la fiche. */
 export function defaultPostMessage(formation: { name: string; headline: string; summary: string }, link: string): string {
@@ -130,15 +134,16 @@ adminMetaRoutes.post(
   requirePermission("contenu"),
   validate({ params: z.object({ id: z.coerce.number().int().positive() }), body: publishSchema }, () => new BadRequestError("Requête invalide")),
   async (req, res) => {
-    if (!messengerEnabled()) throw new HttpError(503, "La page Facebook n'est pas reliée au site (jeton de la page manquant).");
+    if (!(await messengerEnabled())) throw new HttpError(503, "La page Facebook n'est pas reliée au site (jeton de la page manquant).");
     const { id } = req.valid.params as { id: number };
-    const { message } = req.valid.body as z.infer<typeof publishSchema>;
+    const { message, pageId: target } = req.valid.body as z.infer<typeof publishSchema>;
     const formation = await prisma.formation.findUnique({ where: { id }, select: { slug: true, name: true, headline: true, summary: true, status: true, academy: true } });
     if (!formation) throw new NotFoundError("Formation introuvable");
     if (formation.status !== "published") throw new HttpError(409, "Publiez d'abord la formation sur le site : la page Facebook renverrait vers une page introuvable.");
 
     const link = `${config.siteUrl}${ACADEMY_PATH[formation.academy]}/formations/${formation.slug}`;
-    const { token, id: pageId } = await pageAccess();
+    const { token, id: pageId } = await accessFor(target);
+    if (target && pageId !== target) throw new HttpError(404, "Cette page n'est pas reliée au site.");
     try {
       const post = await graphRequest<{ id: string }>(`/${pageId ?? "me"}/feed`, token, {
         method: "POST",

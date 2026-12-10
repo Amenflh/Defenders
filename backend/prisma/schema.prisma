@@ -253,6 +253,8 @@ model Registration {
   externalId              String?            @unique @map("external_id")
   /// Publicité / formulaire d'origine (Lead Ads).
   sourceAd                String?            @map("source_ad")
+  /// Page Facebook du formulaire (Lead Ads).
+  sourcePageId            String?            @map("source_page_id")
 
   user       User?                   @relation("RegistrationOwner", fields: [userId], references: [id], onDelete: SetNull)
   referrer   User?                   @relation("RegistrationReferrer", fields: [referrerId], references: [id], onDelete: SetNull)
@@ -421,6 +423,8 @@ model Conversation {
   /// Publicité d'origine (clic sur « Envoyer un message » d'une publicité).
   sourceAdId    String?     @map("source_ad_id")
   sourceAdTitle String?     @map("source_ad_title")
+  /// Page Facebook (Messenger) ou compte Instagram qui a reçu la conversation (id Meta) : la réponse part de là.
+  metaAccountId String?     @map("meta_account_id")
   /// Dernier message reçu du contact : Facebook n'autorise une réponse que dans les 24 h qui suivent.
   lastInboundAt DateTime?   @map("last_inbound_at") @db.Timestamptz(6)
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -612,4 +616,29 @@ model CallEvent {
 
   @@index([leadId, id])
   @@map("call_events")
+}
+
+// ───────────────────────────── Pages Facebook et comptes Instagram ─────────────────────────────
+
+/// Page Facebook reliée au site (avec son compte Instagram professionnel s'il y en a un) : messages, Lead Ads,
+/// publication. Sans aucune page ici, la page des variables d'environnement (MESSENGER_PAGE_*) est utilisée.
+model MetaPage {
+  id                Int      @id @default(autoincrement())
+  /// Identifiant de la page chez Meta.
+  pageId            String   @unique @map("page_id")
+  name              String
+  /// Jeton de la page (jamais renvoyé au site).
+  accessToken       String   @map("access_token")
+  pictureUrl        String   @default("") @map("picture_url")
+  instagramId       String?  @unique @map("instagram_id")
+  instagramUsername String   @default("") @map("instagram_username")
+  /// Utilisée par le site (messages, Lead Ads, publication). Une page trouvée mais pas cochée reste false.
+  enabled           Boolean  @default(false)
+  /// Abonnement de la page aux webhooks de l'application (messages, Lead Ads) réussi.
+  subscribed        Boolean  @default(false)
+  lastError         String   @default("") @map("last_error")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("meta_pages")
 }

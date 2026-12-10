@@ -27,7 +27,7 @@ const prettyPhone = (phone: string) =>
   phone.startsWith("+216") && phone.length === 12 ? `+216 ${phone.slice(4, 6)} ${phone.slice(6, 9)} ${phone.slice(9)}` : phone;
 
 /** Un contact : appeler, noter le résultat, programmer un rappel, attribuer, historique. */
-export function LeadRow({ lead, team, sources }: { lead: Lead; team: { id: number; name: string }[]; sources: Record<string, string> }) {
+export function LeadRow({ lead, team, sources, page }: { lead: Lead; team: { id: number; name: string }[]; sources: Record<string, string>; page?: string | null }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export function LeadRow({ lead, team, sources }: { lead: Lead; team: { id: numbe
             {lead.status === "rappeler" && lead.callbackAt && (
               <span className={overdue ? "font-semibold text-red-300" : "text-sky-300"}>{overdue ? "En retard · " : ""}{dateTime(lead.callbackAt)}</span>
             )}
-            <span className="border border-line px-2 py-0.5 text-mist">{sources[lead.source] ?? lead.source}</span>
+            <span className="border border-line px-2 py-0.5 text-mist">{sources[lead.source] ?? lead.source}{page ? ` · ${page}` : ""}</span>
             {lead.conversation?.needsReply && <span className="border border-red-400/60 px-2 py-0.5 text-red-300">Message sans réponse</span>}
           </div>
           <p className="mt-2 truncate text-base font-semibold text-bone">{lead.name || "Sans nom"}</p>

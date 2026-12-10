@@ -74,6 +74,7 @@ const contactSelect = {
   sourceAdId: true,
   sourceAdTitle: true,
   lastInboundAt: true,
+  metaAccountId: true,
   user: { select: { id: true, name: true, email: true, phone: true } },
 } as const;
 
@@ -84,6 +85,7 @@ type ContactRow = {
   sourceAdId: string | null;
   sourceAdTitle: string | null;
   lastInboundAt: Date | null;
+  metaAccountId: string | null;
   user: { id: number; name: string; email: string; phone: string } | null;
 };
 
@@ -102,6 +104,8 @@ function describeContact({ messengerPsid: contactId, ...row }: ContactRow) {
       ? {
           sourceAdId: row.sourceAdId,
           sourceAdTitle: row.sourceAdTitle,
+          /** Page Facebook ou compte Instagram qui a reçu la conversation. */
+          accountId: row.metaAccountId,
           replyUntil: row.lastInboundAt ? new Date(row.lastInboundAt.getTime() + REPLY_WINDOW_MS) : null,
         }
       : null;
@@ -138,7 +142,8 @@ export async function listConversations() {
  * Conversations Messenger venues des publicités « Envoyer un message », par publicité :
  * nombre de conversations, combien ont reçu une réponse de l'équipe, première et dernière.
  */
-export async function adStats() {
+export async function adStats(accountId?: string) {
+  const account = accountId ? Prisma.sql`AND c.meta_account_id = ${accountId}` : Prisma.empty;
   const [ads, totals] = await Promise.all([
     prisma.$queryRaw<{ adId: string; adTitle: string | null; conversations: bigint; replied: bigint; firstAt: Date; lastAt: Date }[]>`
       SELECT c.source_ad_id AS "adId",
@@ -148,13 +153,13 @@ export async function adStats() {
              MIN(c.created_at) AS "firstAt",
              MAX(c.last_message_at) AS "lastAt"
       FROM conversations c
-      WHERE c.channel <> 'site' AND c.source_ad_id IS NOT NULL
+      WHERE c.channel <> 'site' AND c.source_ad_id IS NOT NULL ${account}
       GROUP BY c.source_ad_id
       ORDER BY conversations DESC, "lastAt" DESC
       LIMIT 100`,
     prisma.$queryRaw<{ messenger: bigint; fromAds: bigint }[]>`
       SELECT COUNT(*)::bigint AS messenger, COUNT(c.source_ad_id)::bigint AS "fromAds"
-      FROM conversations c WHERE c.channel <> 'site'`,
+      FROM conversations c WHERE c.channel <> 'site' ${account}`,
   ]);
   return {
     messengerConversations: Number(totals[0]?.messenger ?? 0),
@@ -198,14 +203,14 @@ export async function getAdminThread(conversationId: number, after?: number) {
 export async function postAdminMessage(conversationId: number, authorId: number, body: string) {
   const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
-    select: { id: true, channel: true, messengerPsid: true, lastInboundAt: true },
+    select: { id: true, channel: true, messengerPsid: true, lastInboundAt: true, metaAccountId: true },
   });
   if (!conversation) throw new NotFoundError("Conversation introuvable");
 
   let externalId: string | null = null;
   if (conversation.channel !== "site") {
     const channel = conversation.channel;
-    const connected = channel === "whatsapp" ? whatsappEnabled() : messengerEnabled();
+    const connected = channel === "whatsapp" ? whatsappEnabled() : await messengerEnabled();
     const elsewhere = channel === "whatsapp" ? "l'application WhatsApp Business" : "Meta Business Suite";
     if (!connected || !conversation.messengerPsid) {
       throw new HttpError(503, `${CHANNEL_LABEL[channel]} n'est pas relié au site : répondez depuis ${elsewhere}.`);
@@ -213,7 +218,7 @@ export async function postAdminMessage(conversationId: number, authorId: number,
     if (!conversation.lastInboundAt || Date.now() - conversation.lastInboundAt.getTime() > REPLY_WINDOW_MS) {
       throw new HttpError(409, `Plus de 24 h depuis le dernier message de ce contact : ${CHANNEL_LABEL[channel]} n'autorise plus de réponse depuis le site. Répondez depuis ${elsewhere}.`);
     }
-    externalId = channel === "whatsapp" ? await sendWhatsappText(conversation.messengerPsid, body) : await sendText(conversation.messengerPsid, body, channel);
+    externalId = channel === "whatsapp" ? await sendWhatsappText(conversation.messengerPsid, body) : await sendText(conversation.messengerPsid, body, channel, conversation.metaAccountId);
   }
 
   const save = () =>

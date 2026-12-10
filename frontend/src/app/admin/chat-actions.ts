@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import type { ChatContact, ChatMessage, ConversationSummary, SendResult, ThreadResult } from "@/lib/chat";
+import type { ChatContact, ChatMessage, ConversationSummary, MetaAccount, SendResult, ThreadResult } from "@/lib/chat";
 import { apiFetch, teamLoginUrl } from "@/lib/session";
 
 async function adminFetch(path: string, init?: RequestInit) {
@@ -13,6 +13,12 @@ async function adminFetch(path: string, init?: RequestInit) {
 export async function listConversationsAction(): Promise<{ conversations: ConversationSummary[]; unread: number } | null> {
   const res = await adminFetch("/api/admin/chat");
   return res?.ok ? ((await res.json()) as { conversations: ConversationSummary[]; unread: number }) : null;
+}
+
+/** Pages Facebook (et comptes Instagram) reliées dans l'admin. */
+export async function listMetaAccountsAction(): Promise<MetaAccount[]> {
+  const res = await adminFetch("/api/admin/meta/pages/accounts");
+  return res?.ok ? ((await res.json()) as { pages: MetaAccount[] }).pages : [];
 }
 
 export async function getAdminUnreadAction(): Promise<number> {

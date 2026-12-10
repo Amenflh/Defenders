@@ -45,8 +45,10 @@ export const inbox: RequestHandler = async (_req, res) => {
   res.json({ conversations, unread });
 };
 
-export const ads: RequestHandler = async (_req, res) => {
-  res.json(await service.adStats());
+export const ads: RequestHandler = async (req, res) => {
+  // ?page=<id> : une page Facebook (ou un compte Instagram) seulement.
+  const page = typeof req.query.page === "string" && /^\d{1,30}$/.test(req.query.page) ? req.query.page : undefined;
+  res.json(await service.adStats(page));
 };
 
 export const adminUnread: RequestHandler = async (_req, res) => {

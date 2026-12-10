@@ -25,7 +25,8 @@ export type Lead = {
   conversationId: number | null;
   registrationId: string | null;
   assignee: { id: number; name: string } | null;
-  conversation: { channel: string; needsReply: boolean } | null;
+  conversation: { channel: string; needsReply: boolean; metaAccountId: string | null } | null;
+  registration: { sourcePageId: string | null } | null;
 };
 
 export type CallEvent = { id: number; status: CallStatus | null; note: string; createdAt: string; author: { name: string } | null };

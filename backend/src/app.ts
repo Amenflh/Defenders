@@ -27,6 +27,7 @@ import { adminTeamRoutes } from "./modules/team/team.routes.js";
 import { messengerWebhookRoutes } from "./modules/messenger/messenger.routes.js";
 import { whatsappWebhookRoutes } from "./modules/whatsapp/whatsapp.routes.js";
 import { adminMetaRoutes } from "./modules/meta/meta.routes.js";
+import { adminMetaPagesRoutes } from "./modules/meta/pages.routes.js";
 import { adminPaymentsRoutes, myPaymentsRoutes, paymentsPublicRoutes } from "./modules/payments/payments.routes.js";
 import { adminReferralRoutes, myReferralRoutes, referralsPublicRoutes } from "./modules/referrals/referrals.routes.js";
 import { adminResourceRoutes, myResourceRoutes } from "./modules/resources/resources.routes.js";
@@ -90,6 +91,7 @@ export function createApp() {
   app.use("/api/content", cmsPublicRoutes);
   app.use("/api/admin/uploads", uploadRoutes);
   app.use("/api/admin/team", adminTeamRoutes);
+  app.use("/api/admin/meta/pages", adminMetaPagesRoutes);
   app.use("/api/admin/meta", adminMetaRoutes);
   app.use("/api/admin", cmsAdminRoutes);
 

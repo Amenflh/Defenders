@@ -58,7 +58,7 @@ function describeMessage(message: NonNullable<MessagingEvent["message"]>): strin
   return parts.join("\n").slice(0, MAX_BODY);
 }
 
-async function handleEvent(event: MessagingEvent, channel: PageChannel): Promise<void> {
+async function handleEvent(event: MessagingEvent, channel: PageChannel, accountId: string | null): Promise<void> {
   if (event.message?.is_deleted) return;
   const echo = event.message?.is_echo === true;
   // Écho : message envoyé PAR la page, le contact est le destinataire.
@@ -71,7 +71,7 @@ async function handleEvent(event: MessagingEvent, channel: PageChannel): Promise
   if (!body && !referral?.ad_id) return;
 
   const ad = referral?.ad_id ? { id: referral.ad_id, title: referral.ads_context_data?.ad_title ?? null } : null;
-  const conversationId = await ensureConversation(channel, contactId, () => fetchContactName(contactId, channel), ad);
+  const conversationId = await ensureConversation(channel, contactId, () => fetchContactName(contactId, channel, accountId), ad, accountId);
   if (!body) return;
 
   const inserted = await recordMessage({
@@ -91,7 +91,8 @@ export async function handleWebhook(payload: WebhookPayload): Promise<void> {
   const channel: PageChannel | null = payload.object === "page" ? "messenger" : payload.object === "instagram" ? "instagram" : null;
   if (!channel) return;
   for (const entry of payload.entry ?? []) {
-    for (const event of entry.messaging ?? []) await handleEvent(event, channel);
+    // entry.id : la page Facebook (Messenger) ou le compte Instagram qui reçoit l'événement.
+    for (const event of entry.messaging ?? []) await handleEvent(event, channel, entry.id ?? null);
     if (channel === "messenger") for (const change of entry.changes ?? []) await handleLeadgen(change);
   }
 }

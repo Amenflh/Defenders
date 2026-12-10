@@ -4,7 +4,7 @@ import { prisma } from "../../lib/prisma.js";
 import { runInBackground } from "../../lib/background.js";
 import { sendRegistrationEmails } from "../registrations/registrations.emails.js";
 import { toRegistrationDto } from "../registrations/registrations.service.js";
-import { graphRequest, pageAccess } from "./graph.js";
+import { accessFor, graphRequest } from "./graph.js";
 
 /**
  * Lead Ads : chaque formulaire instantané rempli depuis une publicité Facebook / Instagram arrive
@@ -76,7 +76,9 @@ export async function handleLeadgen(change: LeadgenChange): Promise<void> {
   if (change.field !== "leadgen" || !leadId) return;
   if (await prisma.registration.findUnique({ where: { externalId: leadId }, select: { id: true } })) return;
 
-  const { token } = await pageAccess();
+  // Formulaire d'une des pages reliées : son jeton (sinon la page des variables d'environnement).
+  const pageId = change.value?.page_id ?? null;
+  const { token } = await accessFor(pageId);
   const lead = await graphRequest<Lead>(`/${encodeURIComponent(leadId)}?fields=created_time,field_data,ad_name,campaign_name,form_id`, token, {}, "leads");
   const data = mapLead(lead);
   try {
@@ -86,6 +88,7 @@ export async function handleLeadgen(change: LeadgenChange): Promise<void> {
         profile: "demande-info",
         availability: "non-precisee",
         source: "facebook",
+        sourcePageId: pageId,
         externalId: leadId,
         createdAt: leadDate(lead.created_time),
       },

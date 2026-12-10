@@ -117,8 +117,8 @@ export async function leadFromRegistration(registration: { id: string; phone: st
 }
 
 /** Message automatique envoyé au contact et enregistré dans la conversation (sans la marquer « lue »). */
-async function sendAutomatic(conversationId: number, contactId: string, channel: PageChannel, body: string) {
-  const externalId = await sendText(contactId, body, channel);
+async function sendAutomatic(conversationId: number, contactId: string, channel: PageChannel, body: string, accountId: string | null) {
+  const externalId = await sendText(contactId, body, channel, accountId);
   await prisma.chatMessage.upsert({
     where: { externalId },
     create: { conversationId, sender: "admin", body, externalId, automatic: true },
@@ -135,7 +135,7 @@ async function sendAutomatic(conversationId: number, contactId: string, channel:
 export async function afterInboundMessage(input: { channel: "messenger" | "instagram" | "whatsapp"; conversationId: number; contactId: string; body: string }) {
   const { channel, conversationId, contactId, body } = input;
   try {
-    const conversation = await prisma.conversation.findUnique({ where: { id: conversationId }, select: { contactName: true, autoReplyAt: true } });
+    const conversation = await prisma.conversation.findUnique({ where: { id: conversationId }, select: { contactName: true, autoReplyAt: true, metaAccountId: true } });
     if (!conversation) return;
     const written = extractPhone(body);
 
@@ -146,14 +146,14 @@ export async function afterInboundMessage(input: { channel: "messenger" | "insta
     }
 
     const settings = await getCallCenterSettings();
-    const canSend = settings.autoReply && messengerEnabled();
+    const canSend = settings.autoReply && (await messengerEnabled());
     const lang = guessLanguage(body);
 
     if (written) {
       const lead = await upsertLead({ phone: written, name: extractName(body) || conversation.contactName, source: channel, conversationId });
       // Numéro reçu : plus besoin qu'un admin réponde ; remerciement si la demande automatique a été faite.
       await prisma.conversation.update({ where: { id: conversationId }, data: { needsReply: !lead } });
-      if (lead?.created && canSend && conversation.autoReplyAt) await sendAutomatic(conversationId, contactId, channel, settings.thanks[lang]);
+      if (lead?.created && canSend && conversation.autoReplyAt) await sendAutomatic(conversationId, contactId, channel, settings.thanks[lang], conversation.metaAccountId);
       return;
     }
 
@@ -161,7 +161,7 @@ export async function afterInboundMessage(input: { channel: "messenger" | "insta
       // Une seule réponse automatique par conversation, même si deux messages arrivent ensemble.
       const claimed = await prisma.conversation.updateMany({ where: { id: conversationId, autoReplyAt: null }, data: { autoReplyAt: new Date() } });
       if (claimed.count === 1) {
-        await sendAutomatic(conversationId, contactId, channel, settings.ask[lang]);
+        await sendAutomatic(conversationId, contactId, channel, settings.ask[lang], conversation.metaAccountId);
         return;
       }
     }

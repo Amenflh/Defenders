@@ -48,7 +48,7 @@ const MENU: { title: string; items: Item[] }[] = [
       page("SEO · Google", "/admin/seo", "contenu"),
     ],
   },
-  { title: "Réglages", items: [tab("paramètres & footer", "parametres"), page("comptes de l'équipe", "/admin/comptes", "admin")] },
+  { title: "Réglages", items: [tab("paramètres & footer", "parametres"), page("pages Facebook & Instagram", "/admin/pages-meta", "parametres"), page("comptes de l'équipe", "/admin/comptes", "admin")] },
 ];
 const ITEMS = MENU.flatMap(({ items }) => items);
 

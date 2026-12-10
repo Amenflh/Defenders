@@ -12,7 +12,16 @@ export type SendResult = { ok: true; message: ChatMessage } | { ok: false; error
 export type ChatContact = { id: number | null; name: string; email: string; phone: string };
 export type ChatChannel = "site" | "messenger" | "instagram" | "whatsapp";
 /** Conversation d'un canal Meta (Messenger, Instagram, WhatsApp) : publicité d'origine et date limite de réponse (24 h après le dernier message du contact). */
-export type MessengerInfo = { sourceAdId: string | null; sourceAdTitle: string | null; replyUntil: string | null };
+export type MessengerInfo = { sourceAdId: string | null; sourceAdTitle: string | null; replyUntil: string | null; accountId?: string | null };
+/** Page Facebook reliée (et son compte Instagram) : filtre et nom affiché dans la boîte. */
+export type MetaAccount = { pageId: string; name: string; instagramId: string | null; instagramUsername: string };
+/** Nom de la page ou du compte Instagram qui a reçu la conversation. */
+export const accountLabel = (accounts: MetaAccount[], id: string | null | undefined): string | null => {
+  if (!id) return null;
+  const page = accounts.find((a) => a.pageId === id || a.instagramId === id);
+  if (!page) return null;
+  return page.instagramId === id ? `@${page.instagramUsername}` : page.name;
+};
 export type ConversationSummary = {
   id: number;
   lastMessageAt: string;

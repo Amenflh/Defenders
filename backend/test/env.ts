@@ -36,4 +36,5 @@ Object.assign(process.env, {
   META_AD_ACCOUNT_ID: "act_123456",
   // Tâches planifiées (e-mail du matin du centre d'appel).
   CRON_SECRET: "test-cron-secret",
+  META_APP_ID: "123456789",
 });

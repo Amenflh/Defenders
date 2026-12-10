@@ -22,6 +22,12 @@ async function adminGet<T>(path: string, next: string): Promise<T | null | "not-
   return res.ok ? ((await res.json()) as T) : null;
 }
 
+/** Pages Facebook reliées dans l'admin (choix de la page où publier une formation). */
+export async function listMetaPages(): Promise<{ pageId: string; name: string }[]> {
+  const data = await adminGet<{ pages: { pageId: string; name: string }[] }>("/api/admin/meta/pages/accounts", "/admin/formations");
+  return data && data !== "not-found" ? data.pages.map(({ pageId, name }) => ({ pageId, name })) : [];
+}
+
 export async function listAdminFormations() {
   const data = await adminGet<{ formations: AdminFormation[] }>("/api/admin/formations", "/admin/formations");
   return data && data !== "not-found" ? data.formations : null;

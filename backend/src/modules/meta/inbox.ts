@@ -22,17 +22,19 @@ type Ad = { id: string; title: string | null } | null;
  * Conversation du contact, créée au premier événement. `name` n'est demandé (à Meta) qu'à la création.
  * Mémorise la publicité d'origine quand l'événement en indique une.
  */
-export async function ensureConversation(channel: MetaChannel, contactId: string, name: () => Promise<string>, ad: Ad = null): Promise<number> {
+export async function ensureConversation(channel: MetaChannel, contactId: string, name: () => Promise<string>, ad: Ad = null, accountId: string | null = null): Promise<number> {
   const adData = ad ? { sourceAdId: ad.id, sourceAdTitle: ad.title } : {};
   const where = { channel_messengerPsid: { channel, messengerPsid: contactId } };
-  const existing = await prisma.conversation.findUnique({ where, select: { id: true } });
+  const existing = await prisma.conversation.findUnique({ where, select: { id: true, metaAccountId: true } });
   if (existing) {
-    if (ad) await prisma.conversation.update({ where: { id: existing.id }, data: adData });
+    // Page (ou compte Instagram) qui reçoit : mémorisée pour répondre depuis la même.
+    const account = accountId && existing.metaAccountId !== accountId ? { metaAccountId: accountId } : {};
+    if (ad || Object.keys(account).length) await prisma.conversation.update({ where: { id: existing.id }, data: { ...adData, ...account } });
     return existing.id;
   }
   const contactName = await name();
   try {
-    const created = await prisma.conversation.create({ data: { channel, messengerPsid: contactId, contactName, ...adData }, select: { id: true } });
+    const created = await prisma.conversation.create({ data: { channel, messengerPsid: contactId, contactName, metaAccountId: accountId, ...adData }, select: { id: true } });
     return created.id;
   } catch (err) {
     // Deux événements simultanés du même contact : l'autre a créé la conversation.

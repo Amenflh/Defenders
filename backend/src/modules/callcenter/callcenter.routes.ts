@@ -69,7 +69,8 @@ const leadSelect = {
   conversationId: true,
   registrationId: true,
   assignee: { select: { id: true, name: true } },
-  conversation: { select: { channel: true, needsReply: true } },
+  conversation: { select: { channel: true, needsReply: true, metaAccountId: true } },
+  registration: { select: { sourcePageId: true } },
 } satisfies Prisma.CallLeadSelect;
 
 adminCallRoutes.get("/", validate({ query: listQuery }), async (req, res) => {
