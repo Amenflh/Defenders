@@ -3,6 +3,7 @@ import { config } from "../../config.js";
 import { HttpError } from "../../lib/errors.js";
 import { brand, button, detailsTable, esc, heading, layout, logoAttachment, paragraph, sendMail } from "../../lib/email.js";
 import { prisma } from "../../lib/prisma.js";
+import { checkPageTokens } from "../meta/graph.js";
 import { SOURCE_LABEL } from "./callcenter.service.js";
 
 /**
@@ -86,5 +87,35 @@ cronRoutes.use((req, _res, next) => {
   next();
 });
 cronRoutes.get("/appels", async (_req, res) => {
-  res.json(await sendDailyCallDigest());
+  const digest = await sendDailyCallDigest();
+  res.json({ ...digest, expiredPages: await alertExpiredPages() });
 });
+
+/**
+ * Pages Facebook dont Meta refuse le jeton : e-mail à l'équipe (CONTACT_TO), sinon leurs messages
+ * n'arrivent plus sans que personne ne le voie. Renvoie le nombre de pages à reconnecter.
+ */
+export async function alertExpiredPages(): Promise<number> {
+  const broken = await checkPageTokens().catch((err) => {
+    console.error("[pages] vérification des jetons impossible", err);
+    return [];
+  });
+  if (broken.length && config.smtp.contactTo) {
+    const names = broken.map((p) => `<strong>${esc(p.name)}</strong>`).join(", ");
+    await sendMail({
+      to: config.smtp.contactTo,
+      subject: `⚠️ ${broken.length > 1 ? `${broken.length} pages Facebook à reconnecter` : "Une page Facebook à reconnecter"} — ${brand.name}`,
+      html: layout({
+        title: "Page Facebook à reconnecter",
+        preheader: "Les messages de cette page n'arrivent plus sur le site.",
+        content: `
+          ${heading("Pages Facebook & Instagram", "Connexion expirée")}
+          ${paragraph(`Facebook refuse la connexion de : ${names}. Ses messages, ses formulaires de publicité et les réponses automatiques ne passent plus tant que la page n'est pas reconnectée.`)}
+          ${button("Reconnecter la page", `${config.siteUrl}/admin/pages-meta`)}
+        `,
+      }),
+      attachments: logoAttachment(),
+    }).catch((err) => console.error("[pages] e-mail « page à reconnecter » non envoyé", err));
+  }
+  return broken.length;
+}

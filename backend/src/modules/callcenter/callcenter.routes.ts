@@ -19,6 +19,8 @@ const idParams = z.object({ id: z.coerce.number().int().positive() });
 const listQuery = z.object({
   status: z.enum(STATUSES).optional(),
   source: z.string().trim().max(20).optional(),
+  /** Page Facebook d'origine (id de page ; son compte Instagram compte aussi). */
+  compte: z.string().trim().max(40).optional(),
   q: z.string().trim().max(100).optional(),
   /** aujourdhui : rappels du jour et en retard ; nouveaux : jamais appelés. */
   vue: z.enum(["tous", "aujourdhui", "nouveaux", "moi"]).default("tous"),
@@ -32,8 +34,18 @@ const endOfToday = () => {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - 3_600_000);
 };
 
-function whereFor(query: z.infer<typeof listQuery>, userId: number): Prisma.CallLeadWhereInput {
+/** Ids d'une page reliée : la page et son compte Instagram. */
+async function accountIds(pageId: string): Promise<string[]> {
+  const page = await prisma.metaPage.findUnique({ where: { pageId }, select: { instagramId: true } });
+  return [pageId, ...(page?.instagramId ? [page.instagramId] : [])];
+}
+
+async function whereFor(query: z.infer<typeof listQuery>, userId: number): Promise<Prisma.CallLeadWhereInput> {
   const and: Prisma.CallLeadWhereInput[] = [];
+  if (query.compte) {
+    const ids = await accountIds(query.compte);
+    and.push({ OR: [{ conversation: { metaAccountId: { in: ids } } }, { registration: { sourcePageId: query.compte } }] });
+  }
   if (query.status) and.push({ status: query.status });
   if (query.source) and.push({ source: query.source });
   if (query.q) {
@@ -75,7 +87,7 @@ const leadSelect = {
 
 adminCallRoutes.get("/", validate({ query: listQuery }), async (req, res) => {
   const query = req.valid.query as z.infer<typeof listQuery>;
-  const where = whereFor(query, req.user!.id);
+  const where = await whereFor(query, req.user!.id);
   const today = endOfToday();
   const [leads, total, byStatus, due, overdue, team] = await Promise.all([
     prisma.callLead.findMany({
@@ -110,7 +122,12 @@ adminCallRoutes.get("/due", async (_req, res) => {
  * Résultats par publicité : numéros reçus, intéressés et inscrits, par publicité d'origine (clic « Envoyer un
  * message » ou formulaire Lead Ads) ; sans publicité, par origine.
  */
-adminCallRoutes.get("/stats", async (_req, res) => {
+adminCallRoutes.get("/stats", validate({ query: z.object({ compte: z.string().trim().max(40).optional() }) }), async (req, res) => {
+  const compte = typeof req.query.compte === "string" && req.query.compte ? req.query.compte : null;
+  const ids = compte ? await accountIds(compte) : [];
+  const filter = compte
+    ? Prisma.sql`WHERE c.meta_account_id IN (${Prisma.join(ids)}) OR r.source_page_id = ${compte}`
+    : Prisma.empty;
   const rows = await prisma.$queryRaw<{ ad: string | null; source: string; total: bigint; interested: bigint; registered: bigint; firstAt: Date; lastAt: Date }[]>`
     SELECT COALESCE(c.source_ad_title, c.source_ad_id, r.source_ad) AS ad,
            CASE WHEN COALESCE(c.source_ad_title, c.source_ad_id, r.source_ad) IS NULL THEN l.source ELSE '' END AS source,
@@ -122,6 +139,7 @@ adminCallRoutes.get("/stats", async (_req, res) => {
     FROM call_leads l
     LEFT JOIN conversations c ON c.id = l.conversation_id
     LEFT JOIN registrations r ON r.id = l.registration_id
+    ${filter}
     GROUP BY 1, 2
     ORDER BY total DESC, "lastAt" DESC
     LIMIT 100`;
@@ -134,7 +152,7 @@ adminCallRoutes.get("/stats", async (_req, res) => {
 /** Export Excel (CSV, séparateur « ; », UTF-8 avec BOM) de la liste filtrée. */
 adminCallRoutes.get("/export.csv", validate({ query: listQuery }), async (req, res) => {
   const query = req.valid.query as z.infer<typeof listQuery>;
-  const rows = await prisma.callLead.findMany({ where: whereFor(query, req.user!.id), select: leadSelect, orderBy: { createdAt: "desc" }, take: 10_000 });
+  const rows = await prisma.callLead.findMany({ where: await whereFor(query, req.user!.id), select: leadSelect, orderBy: { createdAt: "desc" }, take: 10_000 });
   const cell = (value: unknown) => {
     const text = value instanceof Date ? value.toISOString().replace("T", " ").slice(0, 16) : String(value ?? "");
     // Évite qu'Excel interprète une cellule comme une formule.

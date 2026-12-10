@@ -53,6 +53,7 @@ export function PagesList({ pages }: { pages: MetaPageRow[] }) {
                 </span>
                 <span className="mt-1 block text-xs">
                   {!page.enabled ? <span className="text-mist">Non utilisée par le site</span>
+                    : page.lastError.startsWith("Connexion expirée") ? <span className="text-red-300">● Messages et formulaires bloqués</span>
                     : page.subscribed ? <span className="text-emerald-400">● Messages et formulaires reçus</span>
                     : <span className="text-amber-300">● Utilisée, mais l&apos;abonnement aux messages a échoué</span>}
                 </span>

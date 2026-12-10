@@ -6,7 +6,7 @@ import { prisma } from "../../lib/prisma.js";
 import { open, seal } from "../../lib/secret-box.js";
 import { requirePermission } from "../../middlewares/auth.js";
 import { validate } from "../../middlewares/validate.js";
-import { GraphError, graphRequest } from "./graph.js";
+import { EXPIRED_PAGE, GraphError, graphRequest } from "./graph.js";
 
 /**
  * /api/admin/meta/pages — pages Facebook (et comptes Instagram reliés) utilisées par le site : connexion avec
@@ -32,12 +32,16 @@ const publicPage = {
 
 /** Liste courte (noms) pour les filtres et choix de page : toute l'équipe qui voit les messages ou publie. */
 adminMetaPagesRoutes.get("/accounts", requirePermission("messages", "appels", "contenu", "statistiques", "parametres"), async (_req, res) => {
-  const pages = await prisma.metaPage.findMany({
-    where: { enabled: true },
-    select: { pageId: true, name: true, instagramId: true, instagramUsername: true },
-    orderBy: { name: "asc" },
-  });
-  res.json({ pages });
+  const [pages, broken] = await Promise.all([
+    prisma.metaPage.findMany({
+      where: { enabled: true },
+      select: { pageId: true, name: true, instagramId: true, instagramUsername: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.metaPage.count({ where: { enabled: true, lastError: EXPIRED_PAGE } }),
+  ]);
+  // broken : pages à reconnecter (pastille du menu).
+  res.json({ pages, broken });
 });
 
 adminMetaPagesRoutes.use(requirePermission("parametres"));

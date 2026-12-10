@@ -4,7 +4,7 @@ import { isTeam } from "@/lib/permissions";
 import { getCurrentUser } from "@/lib/session";
 import { brandIdentity } from "@/lib/settings";
 import { AdminShell, type AdminNotification } from "./AdminShell";
-import { getAdminSettings, getAdminUnread, getCallsDue, getContactRequests, getSecurityQuotes } from "./shell-data";
+import { getAdminSettings, getAdminUnread, getBrokenPages, getCallsDue, getContactRequests, getSecurityQuotes } from "./shell-data";
 
 export const metadata: Metadata = {
   title: "Espace admin",
@@ -28,7 +28,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     );
   }
 
-  const [contacts, quotes, unread, settings, callsDue] = await Promise.all([getContactRequests(), getSecurityQuotes(), getAdminUnread(), getAdminSettings(), getCallsDue()]);
+  const [contacts, quotes, unread, settings, callsDue, brokenPages] = await Promise.all([getContactRequests(), getSecurityQuotes(), getAdminUnread(), getAdminSettings(), getCallsDue(), getBrokenPages()]);
   const inquiries = contacts.filter((contact) => contact.profile === "demande-info");
   const registrations = contacts.filter((contact) => contact.profile !== "demande-info");
   const latest = <T extends { createdAt: string }>(list: T[]) => [...list].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).at(0);
@@ -48,7 +48,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       user={{ name: user.name || "Administrateur", email: user.email }}
       access={{ role: user.role === "admin" ? "admin" : "staff", permissions: user.permissions ?? [] }}
       identity={{ brandName, brandDescriptor, logoUrl }}
-      counts={{ "demandes d'information": inquiries.length, inscriptions: registrations.length, "devis sécurité": quotes?.length ?? 0, "centre d'appel": callsDue }}
+      counts={{ "demandes d'information": inquiries.length, inscriptions: registrations.length, "devis sécurité": quotes?.length ?? 0, "centre d'appel": callsDue, ...(brokenPages ? { "pages Facebook & Instagram": brokenPages } : {}) }}
       newCount={[...contacts, ...(quotes ?? [])].filter((request) => request.status === "nouveau").length}
       notifications={notifications}
       initialUnread={unread}

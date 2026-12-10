@@ -8,7 +8,7 @@ import { STATUS, STATUS_KEYS, type AdStatRow, type CallCenterSettings, type Lead
 
 export const metadata: Metadata = { title: "Centre d'appel · Espace admin" };
 
-type Search = { vue?: string; statut?: string; source?: string; q?: string; page?: string; limit?: string };
+type Search = { vue?: string; statut?: string; source?: string; compte?: string; q?: string; page?: string; limit?: string };
 const VIEWS = [
   ["aujourdhui", "À traiter aujourd'hui"],
   ["nouveaux", "Jamais appelés"],
@@ -33,18 +33,21 @@ export default async function CallCenterPage({ searchParams }: { searchParams: P
   if (params.statut && params.statut in STATUS) query.set("status", params.statut);
   if (params.source) query.set("source", params.source);
   if (params.q) query.set("q", params.q);
+  // Page Facebook d'origine : filtre la liste et les résultats par publicité.
+  if (params.compte) query.set("compte", params.compte);
+  const statsQuery = params.compte ? `?${new URLSearchParams({ compte: params.compte })}` : "";
 
   const [list, settings, stats, accountsData] = await Promise.all([
     load<LeadList>(`/api/admin/appels?${query}`),
     load<{ settings: CallCenterSettings }>("/api/admin/appels/settings"),
-    load<{ rows: AdStatRow[]; sources: Record<string, string> }>("/api/admin/appels/stats"),
+    load<{ rows: AdStatRow[]; sources: Record<string, string> }>(`/api/admin/appels/stats${statsQuery}`),
     load<{ pages: MetaAccount[] }>("/api/admin/meta/pages/accounts"),
   ]);
   const accounts = accountsData && accountsData !== "forbidden" ? accountsData.pages : [];
 
   /** Lien qui garde les filtres en cours et change ceux donnés. */
   const href = (changes: Partial<Search>) => {
-    const next = { vue, statut: params.statut, source: params.source, q: params.q, limit: String(limit), page: "1", ...changes };
+    const next = { vue, statut: params.statut, source: params.source, compte: params.compte, q: params.q, limit: String(limit), page: "1", ...changes };
     const qs = new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][]);
     if (qs.get("page") === "1") qs.delete("page");
     if (qs.get("limit") === "25") qs.delete("limit");
@@ -109,8 +112,14 @@ export default async function CallCenterPage({ searchParams }: { searchParams: P
               <option value="">Toutes les origines</option>
               {Object.entries(list.sources).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
+            {accounts.length > 1 && (
+              <select name="compte" defaultValue={params.compte ?? ""} aria-label="Page" className="min-h-11 border border-line bg-ink px-3 text-sm text-bone">
+                <option value="">Toutes les pages</option>
+                {accounts.map((a) => <option key={a.pageId} value={a.pageId}>{a.name}</option>)}
+              </select>
+            )}
             <button type="submit" className="min-h-11 bg-gold px-4 text-xs font-semibold uppercase tracking-wider text-ink hover:bg-bone">Filtrer</button>
-            {(params.q || params.statut || params.source) && <Link href={href({ q: undefined, statut: undefined, source: undefined })} className="text-xs text-mist underline">Effacer</Link>}
+            {(params.q || params.statut || params.source || params.compte) && <Link href={href({ q: undefined, statut: undefined, source: undefined, compte: undefined })} className="text-xs text-mist underline">Effacer</Link>}
           </form>
 
           {list.leads.length === 0 ? (
@@ -150,7 +159,7 @@ export default async function CallCenterPage({ searchParams }: { searchParams: P
         </>
       )}
 
-      {stats && stats !== "forbidden" && stats.rows.length > 0 && <AdResults rows={stats.rows} sources={stats.sources} />}
+      {stats && stats !== "forbidden" && stats.rows.length > 0 && <AdResults rows={stats.rows} sources={stats.sources} page={params.compte ? accounts.find((a) => a.pageId === params.compte)?.name : undefined} />}
 
       {settings && settings !== "forbidden" && <AutoReplySettings initial={settings.settings} />}
     </section>
@@ -167,11 +176,11 @@ function Stat({ label, value, tone, href }: { label: string; value: number; tone
 }
 
 /** Ce que rapporte chaque publicité : numéros reçus, intéressés, inscrits. */
-function AdResults({ rows, sources }: { rows: AdStatRow[]; sources: Record<string, string> }) {
+function AdResults({ rows, sources, page }: { rows: AdStatRow[]; sources: Record<string, string>; page?: string }) {
   const rate = (part: number, total: number) => (total ? `${Math.round((part / total) * 100)} %` : "—");
   return (
     <section className="mt-10 border border-line bg-ink-2/40 p-5 sm:p-6">
-      <h2 className="font-display text-xl uppercase text-bone">Résultats par publicité</h2>
+      <h2 className="font-display text-xl uppercase text-bone">Résultats par publicité{page ? ` · ${page}` : ""}</h2>
       <p className="mt-1 mb-5 max-w-3xl text-sm text-mist">
         Combien de numéros chaque publicité a apportés, et combien sont devenus inscrits. Une publicité qui donne beaucoup de numéros mais peu d&apos;inscrits attire les mauvaises personnes.
       </p>

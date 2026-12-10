@@ -12,6 +12,8 @@ const IG_A = "178400000000001";
 /** Facebook simulé : on garde chaque appel (adresse et jeton utilisé). */
 const calls: { path: string; token: string | null; method: string; body: unknown }[] = [];
 const realFetch = globalThis.fetch;
+/** Jeton de la page B refusé par Meta (code 190 : connexion expirée). */
+let pageBExpired = false;
 before(() => {
   globalThis.fetch = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
     const url = new URL(String(input instanceof Request ? input.url : input));
@@ -19,6 +21,7 @@ before(() => {
     const path = url.pathname.replace(/^\/v[\d.]+/, "");
     const token = url.searchParams.get("access_token");
     calls.push({ path, token, method: init?.method ?? "GET", body: init?.body ? JSON.parse(String(init.body)) : null });
+    if (pageBExpired && token === "token-page-b") return Response.json({ error: { message: "Session expired", code: 190 } }, { status: 400 });
     if (path === "/oauth/access_token") return Response.json({ access_token: url.searchParams.get("code") ? "short-user-token" : "long-user-token" });
     if (path === "/me/accounts") {
       if (token?.startsWith("page-token-direct")) return Response.json({ error: { message: "page token", code: 100 } }, { status: 400 });
@@ -123,6 +126,31 @@ describe("plusieurs pages Facebook et comptes Instagram", () => {
     assert.equal(feed?.token, "token-page-b");
     const unknown = await api(`/api/admin/meta/formations/${formation.id}/publish`, { method: "POST", token, body: { pageId: "999999" } });
     assert.equal(unknown.status, 404);
+  });
+
+  it("centre d'appel et résultats par publicité filtrés par page (Instagram compté avec sa page)", async () => {
+    const token = await adminToken();
+    assert.equal((await webhook("page", PAGE_B, "contact-num-b", "Mon numéro 22 333 444")).status, 200);
+    assert.equal((await webhook("instagram", IG_A, "contact-num-a", "Appelez-moi au 98 765 432")).status, 200);
+    const phones = async (compte: string) =>
+      (await api(`/api/admin/appels?compte=${compte}`, { token })).body.leads.map((l: { phone: string }) => l.phone);
+    assert.deepEqual(await phones(PAGE_B), ["+21622333444"]);
+    assert.deepEqual(await phones(PAGE_A), ["+21698765432"], "le compte Instagram relié compte pour sa page");
+    const total = (rows: { total: number }[]) => rows.reduce((n, r) => n + r.total, 0);
+    assert.equal(total((await api(`/api/admin/appels/stats?compte=${PAGE_B}`, { token })).body.rows), 1);
+    assert.ok(total((await api("/api/admin/appels/stats", { token })).body.rows) >= 2);
+  });
+
+  it("connexion expirée : signalée chaque matin, comptée dans le menu, effacée quand la page répond", async () => {
+    const token = await adminToken();
+    const cron = () => api("/api/cron/appels", { headers: { authorization: "Bearer test-cron-secret" } });
+    pageBExpired = true;
+    assert.equal((await cron()).body.expiredPages, 1);
+    assert.match((await prisma.metaPage.findUniqueOrThrow({ where: { pageId: PAGE_B } })).lastError, /Connexion expirée/);
+    assert.equal((await api("/api/admin/meta/pages/accounts", { token })).body.broken, 1);
+    pageBExpired = false;
+    assert.equal((await cron()).body.expiredPages, 0);
+    assert.equal((await prisma.metaPage.findUniqueOrThrow({ where: { pageId: PAGE_B } })).lastError, "");
   });
 
   it("retirer une page", async () => {
